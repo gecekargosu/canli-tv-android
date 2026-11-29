@@ -102,6 +102,7 @@ public class MainActivity extends android.app.Activity
             return;
         }
         Prefs.migrateNumbers(this);   // 9.75: eski numara/sıra kayıtları bir kez temizlenir
+        Prefs.migrateOrderPerCountry(this);   // v10.11: ülke ayrımı olmayan eski liste sırası silinir
         setupFirstRun();              // v10.04: ilk açılışta cihaz dili + cihaz ülkesi
         Good.refreshIfNeeded(this);   // #101: doğrulanmış kanal listesi günde 1 kez tazelenir
         all = ChannelRepo.all(this);

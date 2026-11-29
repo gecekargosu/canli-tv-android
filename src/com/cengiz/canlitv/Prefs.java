@@ -422,9 +422,19 @@ public class Prefs {
         setMaxHeight(c, v ? -1 : 360);
     }
 
-    // --- liste sirasi (sekme basina: "Tümü", "★ Favoriler", grup adi...) ---
+    // --- liste sirasi (ULKE + sekme basina: "Tümü", "★ Favoriler", grup adi...) ---
+    /**
+     * v10.11: sıra kaydı artık ülke başına tutulur ("ord:de:Tümü").
+     * Önceden yalnız sekme adına bağlıydı; bir ülkede yapılan sıralama bütün ülkelerin
+     * listesini eziyordu — Almanya listesinin başında TRT World/DW gibi ortak kanallar
+     * çıkıyor, "her ülkede aynı kanallar var" görünüyordu.
+     */
+    private static String orderKey(Context c, String tab) {
+        return "ord:" + country(c) + ":" + tab;
+    }
+
     public static List<String> order(Context c, String tab) {
-        String s = sp(c).getString("ord:" + tab, "");
+        String s = sp(c).getString(orderKey(c, tab), "");
         List<String> out = new ArrayList<String>();
         for (String u : s.split("\n")) if (u.trim().length() > 0) out.add(u.trim());
         return out;
@@ -433,7 +443,21 @@ public class Prefs {
     public static void setOrder(Context c, String tab, List<String> urls) {
         StringBuilder b = new StringBuilder();
         for (String u : urls) b.append(u).append('\n');
-        sp(c).edit().putString("ord:" + tab, b.toString()).apply();
+        sp(c).edit().putString(orderKey(c, tab), b.toString()).apply();
+    }
+
+    /**
+     * v10.11: eski sürümlerde ülke ayrımı olmadan kaydedilmiş "ord:<sekme>" kayıtları silinir;
+     * yoksa o eski sıra bir ülkenin listesini yine bozardı. Yeni biçim "ord:xx:<sekme>".
+     */
+    public static void migrateOrderPerCountry(Context c) {
+        SharedPreferences p = sp(c);
+        if (p.getInt("ordCountryRev", 0) >= 1) return;
+        SharedPreferences.Editor e = p.edit();
+        for (String k : new ArrayList<String>(p.getAll().keySet())) {
+            if (k.startsWith("ord:") && !k.matches("ord:[a-z]{2}:.*")) e.remove(k);
+        }
+        e.putInt("ordCountryRev", 1).apply();
     }
 
     // --- kumanda numarasi degistirme ---

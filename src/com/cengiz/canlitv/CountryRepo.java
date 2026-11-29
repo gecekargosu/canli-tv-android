@@ -133,6 +133,10 @@ public class CountryRepo {
      */
     static String niceGroup(String g) {
         String k = g.trim().toLowerCase(java.util.Locale.ROOT);
+        // v10.11: sunucu listelerinde grup alanı boş olan kayıtlar "Undefined" geliyor
+        // (Almanya'da 31, Fransa'da 14 kanal). Sekmede ham İngilizce etiket görünüyordu.
+        if (k.equals("undefined") || k.equals("null") || k.equals("-")
+                || k.equals("general") || k.equals("genel")) return "Genel";
         if (k.equals("muzik") || k.equals("music")) return "Müzik";
         if (k.equals("eglence") || k.equals("entertainment")) return "Eğlence";
         if (k.equals("cocuk") || k.equals("kids")) return "Çocuk";
