@@ -40,6 +40,8 @@ public class RadioPlayerActivity extends Activity {
     private EqFader[] faders = new EqFader[5];
     private final Handler ui = new Handler();
     private boolean playing = true;
+    /** Radyo kaydı (MP3 / AAC akışını olduğu gibi yazar). */
+    private final StreamRecorder rec = new StreamRecorder();
 
     public static void open(Context ctx, int i) {
         android.content.Intent it = new android.content.Intent(ctx, RadioPlayerActivity.class);
@@ -85,14 +87,14 @@ public class RadioPlayerActivity extends Activity {
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView close = chip("◀ Liste");
+        TextView close = chip(I18n.t(this, "◀ Liste"));
         close.setTextSize(12);
         close.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });
         head.addView(close);
         // Ana sayfa: radyo calmaya devam eder (arka plan), liste ekrani kapanir
-        TextView home = chip("🏠 Ana");
+        TextView home = chip(I18n.t(this, "🏠 Ana"));
         home.setTextSize(12);
         home.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -105,7 +107,7 @@ public class RadioPlayerActivity extends Activity {
         head.addView(home);
 
         // Uygulamadan tamamen cik (radyo da durur)
-        TextView quit = chip("Çık");
+        TextView quit = chip(I18n.t(this, "Çık"));
         quit.setTextSize(12);
         quit.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -116,14 +118,14 @@ public class RadioPlayerActivity extends Activity {
         head.addView(quit);
 
         // uyku zamanlayici: gece dinlerken belirli sure sonra durdur
-        final TextView sleepBtn = chip("Uyku");
+        final TextView sleepBtn = chip(I18n.t(this, "Uyku"));
         sleepLabel = sleepBtn;
         sleepBtn.setTextSize(12);
         sleepBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { sleepDialog(); }
         });
         head.addView(sleepBtn);
-        TextView stopBtn = chip("Durdur");
+        TextView stopBtn = chip(I18n.t(this, "Durdur"));
         stopBtn.setTextSize(12);
         stopBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -133,6 +135,63 @@ public class RadioPlayerActivity extends Activity {
             }
         });
         head.addView(stopBtn);
+
+        // Radyo kaydı: her ülkede, her istasyonda. Dosya Music/UMay-Radyo'ya gider.
+        final String recLabel = I18n.t(this, "\u23FA Kaydet");
+        final TextView recBtn = chip(recLabel);
+        recBtn.setTextSize(12);
+        recBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (rec.isRunning()) {
+                    rec.stop();
+                    recBtn.setText(recLabel);
+                    recBtn.setTextColor(TEXT);
+                    return;
+                }
+                final String nm = names.get(index);
+                final String u = urls.get(index);
+                recBtn.setTextColor(Color.parseColor("#FF5252"));
+                rec.start(RadioPlayerActivity.this, u, "radyo_" + nm, true,
+                        new StreamRecorder.Listener() {
+                            @Override public void onInfo(String msg) {
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        statusView.setText(I18n.t(RadioPlayerActivity.this,
+                                                "kayıt başladı · Music/UMay-Radyo"));
+                                    }
+                                });
+                            }
+                            @Override public void onError(final String msg) {
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        recBtn.setText(recLabel);
+                                        recBtn.setTextColor(TEXT);
+                                        Toast.makeText(RadioPlayerActivity.this, msg,
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                            }
+                            @Override public void onStopped(final String path, final long bytes) {
+                                runOnUiThread(new Runnable() {
+                                    @Override public void run() {
+                                        recBtn.setText(recLabel);
+                                        recBtn.setTextColor(TEXT);
+                                        Toast.makeText(RadioPlayerActivity.this,
+                                                String.format(java.util.Locale.ROOT,
+                                                        I18n.t(RadioPlayerActivity.this,
+                                                                "Kayıt bitti: %d MB · Music/UMay-Radyo"),
+                                                        bytes / 1048576),
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                            }
+                        });
+                Toast.makeText(RadioPlayerActivity.this,
+                        I18n.t(RadioPlayerActivity.this, "Kayıt başladı → Music/UMay-Radyo"),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        head.addView(recBtn);
         root.addView(head);
 
         // ---------- v10.02: radyo paneli (tasarım 2 — cam + neon halka) ----------
@@ -572,6 +631,7 @@ public class RadioPlayerActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (rec.isRunning()) rec.stop();
         ui.removeCallbacksAndMessages(null);
         super.onDestroy();
     }

@@ -408,6 +408,11 @@ public class SettingsActivity extends Activity {
                         @Override public void onClick(View v) {
                             boolean yeni = !Prefs.adsOff(SettingsActivity.this);
                             AdManager.setAdsOff(SettingsActivity.this, yeni);
+                            // Reklamlar yeniden açılınca SDK'yı (ve rıza akışını) baştan
+                            // başlat: aksi halde süreç "kapalı" halinde kilitli kalıyor
+                            // ve reklam hiç yüklenmiyordu (uygulama yeniden açılana kadar).
+                            AdManager.resetForTestMode();
+                            if (!yeni) AdManager.init(SettingsActivity.this);
                             Toast.makeText(SettingsActivity.this,
                                     yeni ? "Reklamlar kapatıldı · bu cihazda hiç reklam çıkmaz"
                                             : "Reklamlar açıldı",
@@ -656,9 +661,14 @@ public class SettingsActivity extends Activity {
     /** Hata kaydını destek e-postasına gönderir (kullanıcı sadece Gönder'e basar). */
     private void mailCrash(String log) {
         try {
-            Intent i = new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"));
+            String subject = "UMAY Multi TV hata kaydı · sürüm " + version();
+            // Gmail EXTRA_SUBJECT'i yok sayıyor: konu/gövde mailto adresinde gider.
+            Intent i = new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"
+                    + Ads.SUPPORT_EMAIL
+                    + "?subject=" + android.net.Uri.encode(subject)
+                    + "&body=" + android.net.Uri.encode(log)));
             i.putExtra(Intent.EXTRA_EMAIL, new String[]{Ads.SUPPORT_EMAIL});
-            i.putExtra(Intent.EXTRA_SUBJECT, "UMAY Multi TV hata kaydı · sürüm " + version());
+            i.putExtra(Intent.EXTRA_SUBJECT, subject);
             i.putExtra(Intent.EXTRA_TEXT, log);
             startActivity(Intent.createChooser(i, "E-posta ile gönder"));
         } catch (Throwable t) {
@@ -735,11 +745,14 @@ public class SettingsActivity extends Activity {
     }
 
     private void mailLegal() {
+        String subject = "UMAY Multi TV — Telif / içerik bildirimi";
+        String body = "Kanal adı:\nYayın adresi:\nHak sahipliği:\n\nKanalın listeden kaldırılmasını talep ediyorum.";
         Intent i = new Intent(Intent.ACTION_SENDTO,
-                android.net.Uri.parse("mailto:" + LEGAL_MAIL));
-        i.putExtra(Intent.EXTRA_SUBJECT, "UMAY Multi TV — Telif / içerik bildirimi");
-        i.putExtra(Intent.EXTRA_TEXT,
-                "Kanal adı:\nYayın adresi:\nHak sahipliği:\n\nKanalın listeden kaldırılmasını talep ediyorum.");
+                android.net.Uri.parse("mailto:" + LEGAL_MAIL
+                        + "?subject=" + android.net.Uri.encode(subject)
+                        + "&body=" + android.net.Uri.encode(body)));
+        i.putExtra(Intent.EXTRA_SUBJECT, subject);
+        i.putExtra(Intent.EXTRA_TEXT, body);
         try {
             startActivity(i);
         } catch (Exception e) {
@@ -957,9 +970,15 @@ public class SettingsActivity extends Activity {
                 + " · Android " + android.os.Build.VERSION.RELEASE
                 + "\nÜlke listesi: " + Prefs.country(this);
 
+        // v10.29: Gmail, ACTION_SENDTO'da EXTRA_SUBJECT/EXTRA_TEXT'i yok sayıyordu
+        // (giden posta boş konu + boş gövdeyle düşüyordu). Konu ve gövde artık
+        // mailto adresinin kendisine yazılıyor; extras geriye dönük olarak duruyor.
+        String subject = "UMAY Multi TV · istek / öneri";
         Intent mail = new Intent(Intent.ACTION_SENDTO,
-                android.net.Uri.parse("mailto:" + Ads.SUPPORT_EMAIL));
-        mail.putExtra(Intent.EXTRA_SUBJECT, "UMAY Multi TV · istek / öneri");
+                android.net.Uri.parse("mailto:" + Ads.SUPPORT_EMAIL
+                        + "?subject=" + android.net.Uri.encode(subject)
+                        + "&body=" + android.net.Uri.encode(body)));
+        mail.putExtra(Intent.EXTRA_SUBJECT, subject);
         mail.putExtra(Intent.EXTRA_TEXT, body);
         try {
             startActivity(mail);

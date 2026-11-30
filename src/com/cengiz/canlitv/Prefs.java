@@ -653,4 +653,42 @@ public class Prefs {
     public static void setShowUsage(Context c, boolean v) {
         sp(c).edit().putBoolean("showUsage", v).apply();
     }
+
+    // --- toplam izleme süresi (saniye) ---
+    public static long watchSeconds(Context c) {
+        return sp(c).getLong("watchSec", 0L);
+    }
+
+    public static void addWatchSeconds(Context c, long sec) {
+        if (sec <= 0) return;
+        sp(c).edit().putLong("watchSec", watchSeconds(c) + sec).apply();
+    }
+
+    // --- kayıt süresi (dosya adı → saniye) ---
+    // MediaStore .ts/.mp4 için DURATION döndürmüyor ("6 dk" hatası); süreyi
+    // kayıt sırasında biz ölçüp saklıyoruz.
+    public static void saveRecordingSeconds(Context c, String name, long sec) {
+        if (name == null || sec <= 0) return;
+        String all = sp(c).getString("recSecs", "");
+        StringBuilder b = new StringBuilder();
+        for (String part : all.split("\n")) {
+            if (part.length() == 0) continue;
+            if (part.startsWith(name + "=")) continue;
+            b.append(part).append('\n');
+        }
+        b.append(name).append('=').append(sec).append('\n');
+        sp(c).edit().putString("recSecs", b.toString()).apply();
+    }
+
+    public static long recordingSeconds(Context c, String name) {
+        if (name == null) return 0;
+        String all = sp(c).getString("recSecs", "");
+        for (String part : all.split("\n")) {
+            int eq = part.lastIndexOf('=');
+            if (eq <= 0) continue;
+            if (!part.substring(0, eq).equals(name)) continue;
+            try { return Long.parseLong(part.substring(eq + 1)); } catch (Exception ignored) { }
+        }
+        return 0;
+    }
 }

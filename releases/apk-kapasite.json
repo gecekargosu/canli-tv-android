@@ -702,5 +702,16 @@
   "unpackedBytes": 8628675,
   "dexFiles": 1,
   "classes": 7356
+ },
+ {
+  "versionName": "10.29",
+  "versionCode": "138",
+  "apkBytes": 4410638,
+  "sha256": "c5a74ce92bba1879b0986c5abcdc0bc4619bc4a54acae7d702aad69e9b4d8201",
+  "signSha256": "f3996c67ef0e0e0420f442fe3fcf6303a17caa88dcba8a2b19a10cd95c92b8d5",
+  "zipEntries": 426,
+  "unpackedBytes": 8632601,
+  "dexFiles": 1,
+  "classes": 7355
  }
 ]

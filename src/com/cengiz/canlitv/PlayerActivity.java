@@ -43,7 +43,8 @@ public class PlayerActivity extends android.app.Activity {
     /** #42: ayni kanal icin denenen yedek kaynak sayisi. */
     private int fbTried = 0;
     private int index;
-    private androidx.media3.ui.PlayerView video;
+    /** TextureView (PiP uyumlu) — PlayerView'ın kumandası zaten kapalıydı. */
+    private VideoSurfaceView video;
     private androidx.media3.exoplayer.ExoPlayer player;
     /** Ekonomi modunda ekran kapanınca görüntüyü bırakıp sadece sese geçmek için. */
     private android.content.BroadcastReceiver screenOff;
@@ -53,6 +54,10 @@ public class PlayerActivity extends android.app.Activity {
     private TextView nameView, errorView, favButton, playButton, counter, recButton, clockBar;
     private LinearLayout top, bottom;
     private HlsRecorder recorder = new HlsRecorder();
+    /** HLS olmayan (MP3/AAC/TS) akışlar için kaydedici — radyo tarafıyla aynı sınıf. */
+    private final StreamRecorder streamRec = new StreamRecorder();
+    /** Çoklu ekrana geçerken arka plan sesini başlatma (çift ses olmasın). */
+    private static boolean suppressBgAudio = false;
     /** MP-15: bu kanalda tercih edilen çözünürlük yok uyarısı bir kez gösterilsin. */
     private int warnedNoVariant = -1;
     private final Handler ui = new Handler();
@@ -146,9 +151,9 @@ public class PlayerActivity extends android.app.Activity {
                 .setUsage(androidx.media3.common.C.USAGE_MEDIA)
                 .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC).build(), true);
 
-        video = new androidx.media3.ui.PlayerView(this);
-        video.setUseController(false);
-        video.setPlayer(player);
+        // v10.29: PlayerView (SurfaceView) PiP'te siyah kalıyordu → TextureView.
+        video = new VideoSurfaceView(this);
+        player.setVideoTextureView(video);
         FrameLayout.LayoutParams vlp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         vlp.gravity = Gravity.CENTER;
@@ -263,6 +268,8 @@ public class PlayerActivity extends android.app.Activity {
         hint(multiBtn, "Çoklu ekran: 2-4 kanalı aynı anda izle");
         multiBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                // P-01: çoklu ekran kendi sesini çalar; oynatıcı arka plan sesi açmasın.
+                suppressBgAudio = true;
                 Intent i = new Intent(PlayerActivity.this, MultiActivity.class);
                 i.putExtra("start", index);
                 startActivity(i);
@@ -546,6 +553,8 @@ public class PlayerActivity extends android.app.Activity {
                 // 1080p geliyor ve etiket yalan söylüyordu. Gerçek çözünürlüğü yaz.
                 if (size != null && size.height > 0) {
                     videoH = size.height;          // v10.09: kare ölçümü için gerçek video izi
+                    // v10.29: TextureView'ı gerçek orana göre ölçekle (PiP düzeltmesi).
+                    try { video.setVideoSize(size.width, size.height); } catch (Throwable ignored) { }
                     showRealQuality(size.height);
                     noteVariantGap(size.height);
                 }
@@ -678,6 +687,7 @@ public class PlayerActivity extends android.app.Activity {
                     CrashLog.event(PlayerActivity.this, "net", "bağlantı koptu");
                 }
                 @Override public void onAvailable(android.net.Network n) {
+                    CrashLog.event(PlayerActivity.this, "net", "bağlantı geri geldi");
                     ui.post(new Runnable() {
                         @Override public void run() {
                             try {
@@ -689,7 +699,16 @@ public class PlayerActivity extends android.app.Activity {
                                 // M-99: ağ her duyurulduğunda retry sayacı sıfırlanıyordu;
                                 // oynak bağlantıda "yeniden bağlanıyorum" sonsuza dönüyordu.
                                 if (++netReconnects > 3) {
-                                    markDead("Bağlantı kurulamadı");
+                                    // Ağ yokken "ölü" demek yanlış: internet gelince
+                                    // kanal yine açılabilir (markDead zaten offline'da
+                                    // ölü işaretlemiyor).
+                                    if (Net.online(PlayerActivity.this)) {
+                                        markDead("Bağlantı kurulamadı");
+                                    } else {
+                                        showError(StreamDiag.OFFLINE, "offline",
+                                                I18n.t(PlayerActivity.this,
+                                                        "İnternet bağlantısı kurulamadı."));
+                                    }
                                     return;
                                 }
                                 errorView.setVisibility(View.GONE);
@@ -789,9 +808,9 @@ public class PlayerActivity extends android.app.Activity {
         @Override public void run() {
             if (ready || isFinishing() || !Net.online(PlayerActivity.this)) return;
             long waited = System.currentTimeMillis() - slowHintAt;
-            if (waited < 18000) {
+            if (waited < 12000) {
                 showNotice(Lang.t(PlayerActivity.this, "tv_slow"));
-                ui.postDelayed(this, 12000);
+                ui.postDelayed(this, 4000);
                 return;
             }
             if (!tryNextFallback()) {
@@ -1068,6 +1087,12 @@ public class PlayerActivity extends android.app.Activity {
 
     // ---------- kayit ----------
     private void toggleRecording() {
+        if (streamRec.isRunning()) {
+            streamRec.stop();
+            recButton.setTextColor(TEXT);
+            Toast.makeText(this, I18n.t(this, "Kayıt durduruluyor..."), Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (recorder.isRunning()) {
             recorder.stop();
             recButton.setTextColor(TEXT);
@@ -1075,8 +1100,35 @@ public class PlayerActivity extends android.app.Activity {
             return;
         }
         Channel c = list.get(index);
-        if (!ChannelRepo.canRecord(c.name)) {
-            Toast.makeText(this, I18n.t(this, "Kayıt yalnız kamu kanallarında açık (TRT, TBMM, Diyanet) · özel kanallarda telif nedeniyle kapalı"), Toast.LENGTH_LONG).show();
+        // Kullanıcı isteği: her kanal kaydedilebilsin (kayıt sesiyle birlikte).
+        // .m3u8 → segment segment HlsRecorder; düz akış (MP3/AAC/TS) → StreamRecorder.
+        if (c.url != null && !c.url.contains(".m3u8")) {
+            streamRec.start(this, c.url, c.name, false, new StreamRecorder.Listener() {
+                @Override public void onInfo(String msg) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() { recButton.setTextColor(Color.parseColor("#FF5252")); }
+                    });
+                }
+                @Override public void onError(final String msg) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            recButton.setTextColor(TEXT);
+                            Toast.makeText(PlayerActivity.this, msg, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+                @Override public void onStopped(final String path, final long bytes) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            recButton.setTextColor(TEXT);
+                            Toast.makeText(PlayerActivity.this, String.format(java.util.Locale.ROOT,
+                                    I18n.t(PlayerActivity.this, "Kayıt bitti: %d MB\nGaleri → Movies/TV-Kayitlari"),
+                                    bytes / 1048576), Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            });
+            Toast.makeText(this, I18n.t(this, "Kayıt başladı → Movies/TV-Kayitlari"), Toast.LENGTH_SHORT).show();
             return;
         }
         recorder.start(this, c.url, c.name, new HlsRecorder.Listener() {
@@ -1472,8 +1524,10 @@ public class PlayerActivity extends android.app.Activity {
             PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
                     .setAspectRatio(new Rational(16, 9));
             if (Build.VERSION.SDK_INT >= 31) {
-                // H-03: Android 12+ yumuşak geçiş — otomatik giriş + kaynak dikdörtgeni.
-                b.setAutoEnterEnabled(true);
+                // Otomatik giriş KAPALI: MIUI'de elle enterPictureInPictureMode() ile
+                // otomatik giriş birlikte çalışınca yüzen pencerede görüntü siyah
+                // kalıyordu (ses/görüntü akışı devam ettiği halde).
+                b.setAutoEnterEnabled(false);
                 if (video != null && video.getWidth() > 0) {
                     android.graphics.Rect src = new android.graphics.Rect();
                     video.getGlobalVisibleRect(src);
@@ -1602,6 +1656,13 @@ public class PlayerActivity extends android.app.Activity {
     public void onPictureInPictureModeChanged(boolean inPip, Configuration cfg) {
         super.onPictureInPictureModeChanged(inPip, cfg);
         if (inPip) {
+            // Kullanıcı isteği: yüzen pencere küçülürken video da ikinci kez
+            // küçülüp kenarda boşluk bırakmasın; pencereyi tam doldursun.
+            try {
+                if (video != null) {
+                    video.setResizeMode(VideoSurfaceView.MODE_FILL);
+                }
+            } catch (Throwable ignored) { }
             top.setVisibility(View.GONE);
             bottom.setVisibility(View.GONE);
             errorView.setVisibility(View.GONE);
@@ -1609,6 +1670,11 @@ public class PlayerActivity extends android.app.Activity {
             clockBar.setVisibility(View.GONE);
             if (closeFloat != null) closeFloat.setVisibility(View.GONE);
         } else {
+            try {
+                if (video != null) {
+                    video.setResizeMode(VideoSurfaceView.MODE_FIT);
+                }
+            } catch (Throwable ignored) { }
             showBars();
             clockBar.setVisibility(View.VISIBLE);
         }
@@ -1709,6 +1775,11 @@ public class PlayerActivity extends android.app.Activity {
         super.onPause();
         flushUsage();
         if (isFinishing()) return;   // ✕ Kapat / geri: arkada ses devam etmesin
+        if (suppressBgAudio) {
+            suppressBgAudio = false;
+            try { player.pause(); } catch (Exception ignored) { }
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) return;
         // ekran kapaninca / uygulamadan cikinca ses devam etsin (kilit ekrani dinleme)
         try {
@@ -1733,6 +1804,17 @@ public class PlayerActivity extends android.app.Activity {
             AudioService.stop(this);
             try { player.play(); } catch (Exception ignored) { }
         }
+        // v10.29: ağ kesintisinden sonra uygulamaya dönüldüğünde hata ekranında
+        // kalmasın; internet varsa kanal kendiliğinden yeniden açılır.
+        try {
+            if (!ready && player != null && Net.online(this)
+                    && errorView != null && errorView.getVisibility() == View.VISIBLE
+                    && !AdManager.isShowingFullScreen()) {
+                netReconnects = 0;
+                CrashLog.event(this, "tv", "uygulamaya dönüldü · kanal yeniden açılıyor");
+                show();
+            }
+        } catch (Throwable ignored) { }
     }
 
     private void setLocked(boolean v) {
@@ -1787,6 +1869,7 @@ public class PlayerActivity extends android.app.Activity {
         } catch (Throwable ignored) { }
         ui.removeCallbacksAndMessages(null);
         if (recorder.isRunning()) recorder.stop();
+        if (streamRec.isRunning()) streamRec.stop();
         try { if (screenOff != null) unregisterReceiver(screenOff); } catch (Throwable ignored) { }
         try { player.release(); } catch (Exception ignored) { }
         super.onDestroy();

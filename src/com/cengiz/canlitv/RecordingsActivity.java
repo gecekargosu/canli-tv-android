@@ -33,6 +33,7 @@ public class RecordingsActivity extends Activity {
     private final List<String> names = new ArrayList<String>();
     private final List<String> metas = new ArrayList<String>();
     private final List<Uri> uris = new ArrayList<Uri>();
+    private final List<String> mimes = new ArrayList<String>();
     private ListView list;
     private TextView empty;
 
@@ -120,6 +121,8 @@ public class RecordingsActivity extends Activity {
                     String name = c.getString(1);
                     long size = c.getLong(2);
                     long dur = c.getLong(3);
+                    long measured = Prefs.recordingSeconds(RecordingsActivity.this, name);
+                    if (measured > 0) dur = measured * 1000L;   // kendi ölçümümüz daha doğru
                     names.add(name);
                     // HATA (tur 4): .ts kayıtlarda MediaStore DURATION=0 geliyor,
                     // listede her kayıt "0 dk" görünüyordu.
@@ -128,6 +131,41 @@ public class RecordingsActivity extends Activity {
                                     : (dur / 1000 / 60) + I18n.t(RecordingsActivity.this, " dk · "));
                     metas.add(len + Net.mb(size));
                     uris.add(Uri.withAppendedPath(q, String.valueOf(id)));
+                    mimes.add("video/*");
+                }
+                c.close();
+            }
+        } catch (Exception ignored) { }
+
+        // v10.29: radyo kayıtları (Music/UMay-Radyo) — ses dosyası olarak listelenir.
+        try {
+            Uri q = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+            String[] cols = {MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DISPLAY_NAME,
+                    MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.DURATION};
+            String where = null;
+            String[] args = null;
+            if (Build.VERSION.SDK_INT >= 29) {
+                where = MediaStore.Audio.Media.RELATIVE_PATH + " LIKE ?";
+                args = new String[]{"Music/UMay-Radyo%"};
+            }
+            Cursor c = getContentResolver().query(q, cols, where, args,
+                    MediaStore.Audio.Media.DATE_ADDED + " DESC");
+            if (c != null) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0);
+                    String name = c.getString(1);
+                    long size = c.getLong(2);
+                    long dur = c.getLong(3);
+                    if (name == null) continue;
+                    long measured = Prefs.recordingSeconds(RecordingsActivity.this, name);
+                    if (measured > 0) dur = measured * 1000L;
+                    String len = dur <= 0 ? ""
+                            : (dur < 60000 ? I18n.t(RecordingsActivity.this, "<1 dk · ")
+                                    : (dur / 1000 / 60) + I18n.t(RecordingsActivity.this, " dk · "));
+                    names.add("\uD83C\uDFA7 " + name);
+                    metas.add(len + Net.mb(size));
+                    uris.add(Uri.withAppendedPath(q, String.valueOf(id)));
+                    mimes.add("audio/*");
                 }
                 c.close();
             }
@@ -169,7 +207,8 @@ public class RecordingsActivity extends Activity {
             @Override public void onItemClick(android.widget.AdapterView<?> p, View v, int pos, long id) {
                 try {
                     Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(uris.get(pos), "video/*");
+                    i.setDataAndType(uris.get(pos),
+                            pos < mimes.size() ? mimes.get(pos) : "video/*");
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     startActivity(i);
                 } catch (Exception e) {

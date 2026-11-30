@@ -20,6 +20,7 @@ import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -51,8 +52,6 @@ public class MultiActivity extends android.app.Activity {
     private TextView dataRef;
     private LinearLayout col;
     private TextView clock;
-    /** Telefon yatay 4 ekran: ortadaki anfi paneli. */
-    private AmpPanel amp;
     private HlsRecorder recorder = new HlsRecorder();
     private int recSlot = 1;
     private boolean foreground = true;
@@ -92,7 +91,7 @@ public class MultiActivity extends android.app.Activity {
                 if (p.length > 4) missingChannels = resolveUrls(p[4], idx);
             } catch (Exception ignored) { }
         }
-        for (int i = 0; i < 4; i++) audible[i] = aud[i];
+        for (int i = 0; i < slots.length; i++) audible[i] = aud[i];
         paneCount = Math.max(1, Math.min(4, cnt));
         tablet = getResources().getConfiguration().smallestScreenWidthDp >= 600;
 
@@ -101,9 +100,27 @@ public class MultiActivity extends android.app.Activity {
 
         col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        for (int i = 0; i < 4; i++) slots[i] = new Slot(i);
+        for (int i = 0; i < slots.length; i++) slots[i] = new Slot(i);
         root.addView(col, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // Saydam navigasyon/geri tuşu şeridi içeriğin üstüne binmesin:
+        // sistem çubuklarının kapladığı kadar iç boşluk bırakılır.
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public android.view.WindowInsets onApplyWindowInsets(View v,
+                                                                          android.view.WindowInsets ins) {
+                // Yatayda sistem çubuğu gizlendiği için iç boşluk verilmez:
+                // dört pencere ekranı kenara kadar kaplar.
+                int l = landscape() ? 0 : ins.getSystemWindowInsetLeft();
+                int r = landscape() ? 0 : ins.getSystemWindowInsetRight();
+                int b = landscape() ? 0 : ins.getSystemWindowInsetBottom();
+                if (col.getPaddingLeft() != l || col.getPaddingRight() != r
+                        || col.getPaddingBottom() != b) {
+                    col.setPadding(l, 0, r, b);
+                }
+                return ins;
+            }
+        });
 
         // --- kontrol paneli ---
         LinearLayout panel = new LinearLayout(this);
@@ -211,12 +228,19 @@ public class MultiActivity extends android.app.Activity {
         // v10.00: çoklu ekranda da en altta ince "reklamsız" şeridi + banner.
         AdManager.wrap(this, root, null, Prefs.showUsage(this), true);
 
-        for (int i = 0; i < 4; i++) slots[i].setChannel(idx[i] % list.size());
+        // Yatayda sistem çubuğu gizlenir: saydam geri/menü tuşları ekranı kaplamasın.
+        goImmersive(landscape());
+
+        for (int i = 0; i < slots.length; i++) slots[i].setChannel(idx[i] % list.size());
         applyAudio();
         // Yatayda 4 pencere sığar; dikeyde en fazla 3.
         paneCount = Math.max(1, Math.min(maxPanes(), paneCount));
         if (landscape() && paneCount == 3) paneCount = 4;
         setPaneCount(paneCount);
+        // P-01: tek kanal oynatıcısından gelindiyse arka planda AudioService
+        // başlamış oluyor; çoklu ekranın sesiyle üst üste binmesin.
+        AudioService.stop(this);
+        screenOffAudio = false;
         watchNetwork();
         ui.postDelayed(watchdog, 6000);
         tracking = true;
@@ -252,7 +276,7 @@ public class MultiActivity extends android.app.Activity {
                     .setNegativeButton(I18n.t(this, "1. ekran sadece ses"), new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
                             Prefs.setMobileOk(MultiActivity.this, true);
-                            for (int i = 0; i < 4; i++) audible[i] = (i == 0);
+                            for (int i = 0; i < slots.length; i++) audible[i] = (i == 0);
                             applyAudio();
                         }
                     })
@@ -321,8 +345,11 @@ public class MultiActivity extends android.app.Activity {
     private void applyControls() {
         if (panelRef != null)
             panelRef.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        for (Slot s : slots) if (s != null)
+        for (Slot s : slots) if (s != null) {
             s.speaker.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+            // Kapalı pencerede ✕ gizlenir (yeniden açmak için uzun bas).
+            s.close.setVisibility(controlsVisible && !s.off ? View.VISIBLE : View.GONE);
+        }
     }
 
     private final Runnable hideControls = new Runnable() {
@@ -385,169 +412,311 @@ public class MultiActivity extends android.app.Activity {
         }
     }
 
+    /** Yatayda sistem çubuğunu (saydam geri/menü tuşları) tamamen gizler. */
+    private void goImmersive(boolean on) {
+        View d = getWindow().getDecorView();
+        if (on) {
+            d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        } else {
+            d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            goImmersive(landscape());
+            if (col != null) col.requestApplyInsets();
+        }
+    }
+
     @Override
     public void onConfigurationChanged(Configuration cfg) {
         super.onConfigurationChanged(cfg);
         tablet = cfg.smallestScreenWidthDp >= 600;
+        goImmersive(cfg.orientation == Configuration.ORIENTATION_LANDSCAPE);
         int want = paneCount;
         if (cfg.orientation == Configuration.ORIENTATION_LANDSCAPE && paneCount == 3) want = 4;
         if (cfg.orientation == Configuration.ORIENTATION_PORTRAIT && paneCount > 3) want = 3;
         setPaneCount(Math.max(1, Math.min(4, want)));
     }
 
+    /** Bir görünümü yeni bir ebeveyne taşır (eski ebeveynden düşürerek). */
+    private void attach(ViewGroup p, View child, LinearLayout.LayoutParams lp) {
+        ViewGroup old = (ViewGroup) child.getParent();
+        if (old != null) old.removeView(child);
+        p.addView(child, lp);
+    }
+
     private void setPaneCount(int n) {
         n = Math.max(1, Math.min(maxPanes(), n));
         paneCount = n;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < slots.length; i++) {
             ViewGroup par = (ViewGroup) slots[i].getParent();
             if (par != null) par.removeView(slots[i]);
-            slots[i].align(Gravity.CENTER);
+            // 4'lü düzenden kalma dar kutu genişliği kalıyordu: tek/iki pencerede
+            // görüntü ekranın ortasında küçük kalıyordu. Her düzen değişiminde
+            // kutu tam ekrana döner; 4'lü düzen sonra yeniden ölçer.
+            slots[i].resetFrame();
         }
-        amp = null;
         col.removeAllViews();
-        if (n == 4 && (tablet || !landscape())) {
+        if (n == 4) {
             warnIfFourPanesUnsafe();
-            LinearLayout r1 = new LinearLayout(this);
-            LinearLayout r2 = new LinearLayout(this);
-            r1.setOrientation(LinearLayout.HORIZONTAL);
-            r2.setOrientation(LinearLayout.HORIZONTAL);
-            r1.addView(slots[0], new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            r1.addView(slots[1], new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            r2.addView(slots[2], new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            r2.addView(slots[3], new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            col.addView(r1, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            col.addView(r2, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        } else if (n == 4 && !tablet && landscape()) {
-            // TELEFON YATAY 4 EKRAN: kanallar sağa/sola yaslanır, ortada kalan
-            // boşluğu anfi paneli kapatır (genişliği ekran ölçüsünden hesaplanır).
-            warnIfFourPanesUnsafe();
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-
+            // Sol blok (2 video) | ince marka şeridi | sağ blok (2 video).
+            // Her hücre MATCH_PARENT: 4 pencere pikseli pikseline eşit, boşluksuz.
             LinearLayout leftCol = new LinearLayout(this);
             leftCol.setOrientation(LinearLayout.VERTICAL);
-            leftCol.addView(slots[0], new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            leftCol.addView(slots[1], new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            attach(leftCol, slots[0], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            attach(leftCol, slots[1], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
             LinearLayout rightCol = new LinearLayout(this);
             rightCol.setOrientation(LinearLayout.VERTICAL);
-            rightCol.addView(slots[2], new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            rightCol.addView(slots[3], new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            attach(rightCol, slots[2], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            attach(rightCol, slots[3], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-            slots[0].align(Gravity.START | Gravity.CENTER_VERTICAL);
-            slots[1].align(Gravity.START | Gravity.CENTER_VERTICAL);
-            slots[2].align(Gravity.END | Gravity.CENTER_VERTICAL);
-            slots[3].align(Gravity.END | Gravity.CENTER_VERTICAL);
-
-            amp = new AmpPanel(this, ampHost);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
             row.addView(leftCol, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            row.addView(amp, new LinearLayout.LayoutParams(dp(120),
+            row.addView(buildDivider(), new LinearLayout.LayoutParams(dp(36),
                     ViewGroup.LayoutParams.MATCH_PARENT));
             row.addView(rightCol, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             col.addView(row, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            fitAmp();
+            fitStrip();
         } else if (landscape()) {
-            // YATAY 1-3 EKRAN: yan yana, her biri tam yükseklik (2/3 ekran genişliğinde
-            // alt alta dizmek dikeyde boşluk bırakıyordu).
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int i = 0; i < n; i++) {
-                row.addView(slots[i], new LinearLayout.LayoutParams(0,
-                        ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+                attach(row, slots[i], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             }
             col.addView(row, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         } else {
-            // DİKEY 1-3 EKRAN: tam genişlik, alt alta (tablet dikeyde de aynı).
             for (int i = 0; i < n; i++) {
-                col.addView(slots[i], new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+                attach(col, slots[i], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             }
         }
         refreshPaneButtons();
         saveState();
     }
 
+    // --- 4'lü görünüm: orta şerit (logo, marka, veri, süre, düğmeler) ---
+    private LinearLayout stripRef;
+    private TextView stripRate, stripTotal, stripTime;
+    private final Handler stripUi = new Handler();
+    private long watchStart = 0;
+    private final long[] rateLast = new long[4];
+    private long rateAt = 0;
+
+    private View buildDivider() {
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.VERTICAL);
+        strip.setGravity(Gravity.CENTER_HORIZONTAL);
+        strip.setBackgroundColor(Color.parseColor("#0E1622"));
+        strip.setClipChildren(false);
+        strip.setPadding(dp(4), dp(10), dp(4), dp(10));
+        stripRef = strip;
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(dp(42), dp(42));
+        llp.bottomMargin = dp(10);
+        strip.addView(logo, llp);
+
+        brandLine("UMAY", "#FF8A2B", 15f);
+        brandLine("MULTI", "#FFFFFF", 15f);
+        brandLine("TV", "#FF8A2B", 15f);
+
+        FrameLayout spacer = new FrameLayout(this);
+        strip.addView(spacer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        stripRate = stripLine("↓ 0 KB/s", Color.parseColor("#FF8A2B"), 13f, true);
+        stripTotal = stripLine("toplam 0 MB", Color.parseColor("#9AA4B2"), 10f, false);
+
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setGravity(Gravity.CENTER);
+        addBtn(btns, "⌂", "HOME", "#2ED3C6", new View.OnClickListener() {
+            @Override public void onClick(View v) { goHome(); }
+        });
+        addBtn(btns, "✕", "CLOSE", "#FF7B54", new View.OnClickListener() {
+            @Override public void onClick(View v) { exitApp(); }
+        });
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = dp(10);
+        strip.addView(btns, blp);
+
+        stripTime = stripLine("00:00 dk", Color.parseColor("#FFFFFF"), 12f, true);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(Color.parseColor("#16202E"));
+        pill.setCornerRadius(dp(14));
+        pill.setStroke(dp(1), Color.parseColor("#2A3646"));
+        stripTime.setBackground(pill);
+        stripTime.setPadding(dp(8), dp(5), dp(8), dp(5));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = dp(8);
+        tlp.gravity = Gravity.CENTER_HORIZONTAL;
+        stripTime.setLayoutParams(tlp);
+        return strip;
+    }
+
+    private TextView brandLine(String text, String color, float size) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextColor(Color.parseColor(color));
+        v.setTextSize(size);
+        v.setGravity(Gravity.CENTER);
+        v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        v.setLetterSpacing(0.08f);
+        v.setSingleLine(true);
+        stripRef.addView(v, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return v;
+    }
+
+    private void addBtn(LinearLayout parent, String glyph, String label, String color,
+                        View.OnClickListener click) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER);
+        TextView b = new TextView(this);
+        b.setText(glyph);
+        b.setTextSize(15f);
+        b.setGravity(Gravity.CENTER);
+        b.setTextColor(Color.parseColor(color));
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(Color.parseColor("#131C28"));
+        g.setStroke(dp(2), Color.parseColor(color));
+        b.setBackground(g);
+        b.setOnClickListener(click);
+        col.addView(b, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setTextSize(7.5f);
+        l.setTextColor(Color.parseColor("#9AA4B2"));
+        l.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lpl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lpl.topMargin = dp(3);
+        col.addView(l, lpl);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.leftMargin = dp(3);
+        clp.rightMargin = dp(3);
+        parent.addView(col, clp);
+    }
+
+    private TextView stripLine(String text, int color, float size, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        v.setTextColor(color);
+        v.setTextSize(size);
+        v.setGravity(Gravity.CENTER);
+        if (bold) v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        v.setSingleLine(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(4);
+        stripRef.addView(v, lp);
+        return v;
+    }
+
     /**
-     * Anfi genişliğini ekran ölçüsüne göre hesaplar: iki kolonun pencereye 16:9
-     * sığması için gereken genişlik çıkarılır, kalan tam olarak anfi olur.
-     * Yerleşim oturunca birkaç kez yeniden ölçer (banner yüksekliği değişebiliyor).
+     * Pencereler ekranın dış kenarına YASLANMAZ: kavisli köşeler görüntüyü
+     * kırpmasın diye ortaya doğru çekilir, artan yer orta şeride gider.
      */
-    private void fitAmp() {
-        if (amp == null) return;
-        for (int delay : new int[]{0, 500, 1400}) {
-            amp.postDelayed(new Runnable() {
+    private void fitStrip() {
+        if (stripRef == null) return;
+        for (final int delay : new int[]{0, 400, 1200}) {
+            stripRef.postDelayed(new Runnable() {
                 @Override public void run() {
-                    if (amp == null) return;
+                    if (stripRef == null || col == null) return;
                     int W = col.getWidth();
                     int H = col.getHeight();
                     if (W <= 0 || H <= 0) return;
-                    int cellH = H / 2;                       // 4 ekran = 2 satır
-                    int videoW = (int) (cellH * 16f / 9f);   // 16:9 pencerenin gerçek genişliği
-                    int ampW = W - 2 * videoW;               // kolonlara kalan = anfi
-                    ampW = Math.max(dp(72), Math.min(dp(230), ampW));
-                    ViewGroup.LayoutParams lp = amp.getLayoutParams();
-                    if (lp != null && lp.width != ampW) {
-                        lp.width = ampW;
-                        amp.setLayoutParams(lp);
+                    int videoH = H / 2;
+                    int videoW = (int) (videoH * 16f / 9f);
+                    int margin = Math.max(dp(10), (int) (W * 0.022f));  // köşe güvenliği
+                    int stripW = W - 2 * videoW - 2 * margin;
+                    stripW = Math.max(dp(90), Math.min(dp(300), stripW));
+                    ViewGroup.LayoutParams lp = stripRef.getLayoutParams();
+                    if (lp != null && lp.width != stripW) {
+                        lp.width = stripW;
+                        stripRef.setLayoutParams(lp);
                     }
+                    int boxW = Math.min(videoW, (W - stripW) / 2 - margin);
+                    if (boxW < dp(80)) boxW = Math.max(dp(80), videoW - 2 * margin);
+                    slots[0].setFrameBox(boxW, Gravity.END);
+                    slots[1].setFrameBox(boxW, Gravity.END);
+                    slots[2].setFrameBox(boxW, Gravity.START);
+                    slots[3].setFrameBox(boxW, Gravity.START);
                 }
             }, delay);
         }
     }
 
-    private void soloAudio(int i) {
-        for (int j = 0; j < 4; j++) audible[j] = (j == i);
-        applyAudio();
-        saveState();
-    }
-
-    private void muteAllAudio() {
-        for (int j = 0; j < 4; j++) audible[j] = false;
-        applyAudio();
-        saveState();
-    }
-
-    private final AmpPanel.Host ampHost = new AmpPanel.Host() {
-        @Override public int paneCount() { return paneCount; }
-
-        @Override public String channelName(int i) {
-            try { return list.get(slots[i].chan).name; } catch (Exception e) { return "-"; }
+    private final Runnable stripTick = new Runnable() {
+        @Override public void run() {
+            if (stripRef == null) return;
+            if (stripRate != null) stripRate.setText(liveRate());
+            if (stripTotal != null) {
+                stripTotal.setText("toplam " + Net.mb(
+                        Prefs.todayBytes(MultiActivity.this) + pendingBytes()));
+            }
+            if (stripTime != null) {
+                long sec = Prefs.watchSeconds(MultiActivity.this);
+                if (watchStart > 0) sec += (System.currentTimeMillis() - watchStart) / 1000L;
+                stripTime.setText(String.format(java.util.Locale.US, "%02d:%02d dk",
+                        sec / 60, sec % 60));
+            }
+            stripUi.postDelayed(this, 1000);
         }
-
-        @Override public boolean audioOn(int i) { return i < 4 && audible[i]; }
-
-        @Override public long bytes(int i) { return i < 4 ? slots[i].bytes.get() : 0; }
-
-        @Override public void soloAudio(int i) { MultiActivity.this.soloAudio(i); }
-
-        @Override public void muteAll() { muteAllAudio(); }
     };
+
+    private String liveRate() {
+        long now = System.currentTimeMillis();
+        if (rateAt == 0) {
+            rateAt = now;
+            for (int i = 0; i < slots.length; i++) rateLast[i] = slots[i].bytes.get();
+            return "↓ 0 KB/s";
+        }
+        long dt = Math.max(1, now - rateAt);
+        long d = 0;
+        for (int i = 0; i < slots.length; i++) {
+            long b = slots[i].bytes.get();
+            d += Math.max(0, b - rateLast[i]);
+            rateLast[i] = b;
+        }
+        rateAt = now;
+        float kbps = (d * 1000f / dt) / 1024f;
+        java.util.Locale tr = new java.util.Locale("tr", "TR");
+        if (kbps >= 1024f) return String.format(tr, "↓ %.1f MB/s", kbps / 1024f);
+        return String.format(tr, "↓ %d KB/s", Math.round(kbps));
+    }
 
     private void saveState() {
         StringBuilder b = new StringBuilder("__last__|");
-        for (int i = 0; i < 4; i++) b.append(slots[i].chan).append(i < 3 ? "," : "");
+        for (int i = 0; i < slots.length; i++) b.append(slots[i].chan).append(i < 3 ? "," : "");
         b.append("|");
-        for (int i = 0; i < 4; i++) b.append(audible[i] ? "1" : "0");
+        for (int i = 0; i < slots.length; i++) b.append(audible[i] ? "1" : "0");
         b.append("|").append(paneCount).append("|").append(encodeUrls());
         Prefs.setMultiLast(this, b.toString());
     }
 
     private void applyAudio() {
-        for (int i = 0; i < 4; i++) slots[i].setAudible(audible[i]);
+        for (int i = 0; i < slots.length; i++) slots[i].setAudible(audible[i]);
     }
 
     private void toggleRecord(final TextView btn, int slotNo) {
@@ -602,9 +771,9 @@ public class MultiActivity extends android.app.Activity {
                         String name = et.getText().toString().trim();
                         if (name.length() == 0) name = "Set";
                         StringBuilder b = new StringBuilder("ad:" + name + "|");
-                        for (int i = 0; i < 4; i++) b.append(slots[i].chan).append(i < 3 ? "," : "");
+                        for (int i = 0; i < slots.length; i++) b.append(slots[i].chan).append(i < 3 ? "," : "");
                         b.append("|");
-                        for (int i = 0; i < 4; i++) b.append(audible[i] ? "1" : "0");
+                        for (int i = 0; i < slots.length; i++) b.append(audible[i] ? "1" : "0");
                         b.append("|").append(paneCount).append("|").append(encodeUrls());
                         Prefs.saveMultiSet(MultiActivity.this, b.toString());
                         Toast.makeText(MultiActivity.this, I18n.t(MultiActivity.this, "Kaydedildi: ") + name,
@@ -641,7 +810,7 @@ public class MultiActivity extends android.app.Activity {
      */
     private String encodeUrls() {
         StringBuilder b = new StringBuilder("u:");
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < slots.length; i++) {
             if (i > 0) b.append(',');
             try {
                 b.append(java.net.URLEncoder.encode(list.get(slots[i].chan).url, "UTF-8"));
@@ -660,7 +829,9 @@ public class MultiActivity extends android.app.Activity {
          * (PlayerActivity'deki PlayerView ile aynı davranış).
          */
         final androidx.media3.ui.AspectRatioFrameLayout frame;
-        final TextView label, speaker;
+        final TextView label, speaker, close;
+        /** Kullanıcı bu pencereyi ✕ ile kapattı mı? */
+        boolean off = false;
         // 9.77: MediaPlayer yerine ExoPlayer — pencere başına bayt sayacı
         // (CountingDataSource) böylece çalışıyor. Eski UID/TrafficStats sayacı
         // bu cihazda 0 dönüyordu ve çoklu ekranda veri HİÇ artmıyordu.
@@ -685,10 +856,10 @@ public class MultiActivity extends android.app.Activity {
             this.slotIndex = slotIndex;
 
             frame = new androidx.media3.ui.AspectRatioFrameLayout(MultiActivity.this);
+            // Kırpma yok: yayın kendi en-boy oranıyla, pencere içinde ORTALANIR
+            // (portre 3'lü görünüm aynı kalır; yatayda kutu genişliği 16:9'a oturtulur).
             frame.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
             frame.setAspectRatio(16f / 9f);   // ilk kare gelene kadar varsayılan
-            // AspectRatioFrameLayout kendini 16:9'a küçültür; pencerede ORTALANMASI için
-            // gravity=CENTER şart (yoksa görüntü üstte kalıyordu).
             FrameLayout.LayoutParams frameLp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             frameLp.gravity = Gravity.CENTER;
@@ -733,7 +904,7 @@ public class MultiActivity extends android.app.Activity {
 
             speaker.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override public boolean onLongClick(View v) {
-                    for (int i = 0; i < 4; i++) audible[i] = (i == slotIndex);
+                    for (int i = 0; i < slots.length; i++) audible[i] = (i == slotIndex);
                     applyAudio();
                     saveState();
                     Toast.makeText(MultiActivity.this,
@@ -741,6 +912,26 @@ public class MultiActivity extends android.app.Activity {
                     return true;
                 }
             });
+            // Her pencerede, ses düğmesinin simetriğinde kapatma düğmesi.
+            // Ses düğmesi sol üstte; ✕ sağ üstte (tüm pencere sayılarında görünür).
+            close = new TextView(MultiActivity.this);
+            close.setText("\u2715");
+            close.setTextSize(14);
+            close.setTextColor(Color.parseColor("#FFD9CC"));
+            close.setGravity(Gravity.CENTER);
+            GradientDrawable xb = new GradientDrawable();
+            xb.setColor(Color.parseColor("#99000000"));
+            xb.setCornerRadius(dp(16));
+            close.setBackground(xb);
+            close.setContentDescription(I18n.t(MultiActivity.this, "Pencereyi kapat"));
+            FrameLayout.LayoutParams xlp = new FrameLayout.LayoutParams(dp(34), dp(34));
+            xlp.gravity = Gravity.TOP | Gravity.END;
+            xlp.setMargins(0, dp(4), dp(4), 0);
+            addView(close, xlp);
+            close.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { stopPane(); }
+            });
+
             setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { toggleControls(); }
             });
@@ -752,7 +943,49 @@ public class MultiActivity extends android.app.Activity {
             });
         }
 
-        /** Görüntüyü pencere içinde sola/sağa yaslar (anfi paneli için). */
+        /** Görüntü kutusunu (SurfaceView alanı) tam video oranında ayarlar. */
+        void setFrameBox(int width, int gravity) {
+            try {
+                FrameLayout.LayoutParams lp =
+                        (FrameLayout.LayoutParams) frame.getLayoutParams();
+                if (lp == null) return;
+                lp.width = width;
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.gravity = gravity;
+                frame.setLayoutParams(lp);
+            } catch (Exception ignored) { }
+        }
+
+        /** Pencere kutusunu yeniden tam ekran ölçüsüne alır. */
+        void resetFrame() {
+            try {
+                FrameLayout.LayoutParams lp =
+                        (FrameLayout.LayoutParams) frame.getLayoutParams();
+                if (lp == null) return;
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.gravity = Gravity.CENTER;
+                frame.setLayoutParams(lp);
+            } catch (Exception ignored) { }
+        }
+
+        /** ✕: bu pencerenin yayınını durdurur, kutu boş kalır. Uzun bas → yeni kanal. */
+        void stopPane() {
+            off = true;
+            gen++;
+            releasePlayer();
+            prepared = false;
+            rendered = false;
+            failed = false;
+            try { frame.setVisibility(View.INVISIBLE); } catch (Throwable ignored) { }
+            label.setText(I18n.t(MultiActivity.this,
+                    "pencere kapalı · değiştirmek için uzun bas"));
+            label.setClickable(false);
+            label.setOnClickListener(null);
+            label.setVisibility(View.VISIBLE);
+        }
+
+        /** Görüntüyü pencere içinde sola/sağa yaslar. */
         void align(int gravity) {
             try {
                 FrameLayout.LayoutParams lp =
@@ -766,6 +999,10 @@ public class MultiActivity extends android.app.Activity {
 
         void setChannel(int i) {
             chan = Math.max(0, Math.min(list.size() - 1, i));
+            off = false;
+            try { frame.setVisibility(View.VISIBLE); } catch (Throwable ignored) { }
+            label.setClickable(false);
+            label.setOnClickListener(null);
             reload();
         }
 
@@ -816,6 +1053,7 @@ public class MultiActivity extends android.app.Activity {
 
         /** Sıradaki kaynağı dener: asıl yayın → yedek kaynaklar → taze playlist. */
         private void startAttempt() {
+            if (off) return;
             final int my = gen;
             final Channel c = list.get(chan);
             failed = false;
@@ -919,6 +1157,7 @@ public class MultiActivity extends android.app.Activity {
         /** Bir sonraki kaynağa geç. */
         /** İnternet geri geldi: boş/hatalı pencereyi kendiliğinden yeniden bağla. */
         void networkBack() {
+            if (off) return;
             try {
                 if (ex != null && prepared && !failed) {
                     try { if (ex.isPlaying()) return; } catch (Throwable ignored) { }
@@ -967,7 +1206,7 @@ public class MultiActivity extends android.app.Activity {
         long lastBuffered = -1;
 
         void check(long now) {
-            if (!surfaceReady || failed) return;
+            if (!surfaceReady || failed || off) return;
             if (ex == null) {
                 if (startedAt > 0 && now - startedAt > 20000) retry();
                 return;
@@ -1116,6 +1355,14 @@ public class MultiActivity extends android.app.Activity {
         startActivity(i);
     }
 
+    /** Tek ✕: tüm pencereler + ses kapanır, uygulama tamamen kapanır. */
+    private void exitApp() {
+        for (Slot s : slots) if (s != null) s.release();
+        if (recorder.isRunning()) recorder.stop();
+        AudioService.stop(this);
+        finishAffinity();
+    }
+
     /** Butun pencereleri ve arkadaki sesi kapatir, kanal listesine doner. */
     private void stopAllAndClose() {
         for (Slot s : slots) if (s != null) s.release();
@@ -1150,6 +1397,11 @@ public class MultiActivity extends android.app.Activity {
     protected void onPause() {
         super.onPause();
         foreground = false;
+        stripUi.removeCallbacks(stripTick);
+        if (watchStart > 0) {
+            Prefs.addWatchSeconds(this, (System.currentTimeMillis() - watchStart) / 1000L);
+            watchStart = 0;
+        }
         // P0-5c: kapatınca/geri basınca arkada ses devam etmesin.
         if (isFinishing()) return;
         if (tracking) {
@@ -1172,7 +1424,7 @@ public class MultiActivity extends android.app.Activity {
         }
         if (wasPlaying) {
             int pick = 0;
-            for (int i = 0; i < 4; i++) if (audible[i]) { pick = i; break; }
+            for (int i = 0; i < slots.length; i++) if (audible[i]) { pick = i; break; }
             Channel c = list.get(slots[pick].chan);
             String q = Prefs.quality(this, c.url);
             AudioService.start(this, q != null ? q : c.url, c.name);
@@ -1195,6 +1447,9 @@ public class MultiActivity extends android.app.Activity {
             AudioService.stop(this);
         }
         if (!tracking) { tracking = true; openedAt = System.currentTimeMillis(); }
+        if (watchStart == 0) watchStart = System.currentTimeMillis();
+        stripUi.removeCallbacks(stripTick);
+        stripUi.post(stripTick);
     }
 
     /** M-80: ağ geri gelince pencereleri kendiliğinden toparla. */

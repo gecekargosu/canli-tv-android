@@ -30,6 +30,10 @@ public class HlsRecorder {
     }
 
     private volatile boolean running = false;
+    /** fMP4 init parçası yazıldı mı? */
+    private boolean initWritten = false;
+    /** İlk playlist turu mu? (DVR birikimini atlamak için) */
+    private boolean firstPass = true;
     private Thread worker;
     private Listener listener;
     private String savedPath = "";
@@ -57,15 +61,17 @@ public class HlsRecorder {
                 OutputStream out = null;
                 long total = 0;
                 Uri pendingUri = null;
+                long recStart = System.currentTimeMillis();
+                String fname = "";
                 try {
                     String media = resolveMediaPlaylist(ctx, playlistUrl);
                     if (media == null) { fail("Yayin adresi okunamadi"); return; }
                     if (media.contains("METHOD=AES-128")) { fail("Sifreli yayin kaydedilemiyor"); return; }
                     // M-26: fMP4 (EXT-X-MAP) ve byte-range yayinlar .ts konteynerine
                     // yazilamaz; eskiden dosya "kaydedildi" gorunup acilmiyordu.
-                    if (media.contains("#EXT-X-MAP")) {
-                        fail("Bu kanal parcali (fMP4) yayin veriyor; kayit desteklenmiyor"); return;
-                    }
+                    // v10.29: fMP4 (EXT-X-MAP) yayınlar artık kaydedilir: init parçası
+                    // bir kez yazılır, ardından medya parçaları eklenir → .mp4 dosyası.
+                    final boolean fmp4 = media.contains("#EXT-X-MAP");
                     if (media.contains("#EXT-X-BYTERANGE")) {
                         fail("Bu kanal byte-range yayin veriyor; kayit desteklenmiyor"); return;
                     }
@@ -76,12 +82,14 @@ public class HlsRecorder {
                     }
 
                     String safe = baseName.replaceAll("[^A-Za-z0-9]+", "_");
-                    String fname = safe + "_" + System.currentTimeMillis() + ".ts";
+                    fname = safe + "_" + System.currentTimeMillis()
+                            + (fmp4 ? ".mp4" : ".ts");
+                    recStart = System.currentTimeMillis();
 
                     if (Build.VERSION.SDK_INT >= 29) {
                         ContentValues cv = new ContentValues();
                         cv.put(MediaStore.Video.Media.DISPLAY_NAME, fname);
-                        cv.put(MediaStore.Video.Media.MIME_TYPE, "video/mp2t");
+                        cv.put(MediaStore.Video.Media.MIME_TYPE, fmp4 ? "video/mp4" : "video/mp2t");
                         cv.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/TV-Kayitlari");
                         cv.put(MediaStore.Video.Media.IS_PENDING, 1);
                         ContentResolver cr = ctx.getContentResolver();
@@ -109,11 +117,28 @@ public class HlsRecorder {
                         String pl = fetch(media);
                         if (pl == null) { sleep(3000); continue; }
                         if (pl.contains("METHOD=AES-128")) { fail("Sifreli yayin kaydedilemiyor"); return; }
-                        if (pl.contains("#EXT-X-MAP")) {
-                            fail("Yayin fMP4'e gecti; kayit desteklenmiyor"); return;
+                        if (!fmp4 && pl.contains("#EXT-X-MAP")) {
+                            fail("Yayın kayıt sırasında fMP4'e geçti; yeniden başlat"); return;
                         }
                         if (pl.contains("#EXT-X-BYTERANGE")) {
                             fail("Yayin byte-range'e gecti; kayit desteklenmiyor"); return;
+                        }
+                        // fMP4: init parçası (moov) bir kez yazılmalı.
+                        if (fmp4 && !initWritten) {
+                            java.util.regex.Matcher mm = java.util.regex.Pattern
+                                    .compile("#EXT-X-MAP:URI=\"([^\"]+)\"").matcher(pl);
+                            if (mm.find()) {
+                                String mapUrl = mm.group(1);
+                                if (!mapUrl.startsWith("http")) mapUrl = base + mapUrl;
+                                if (!mapUrl.contains("?") && tokenLen > 0) mapUrl += token;
+                                byte[] init = fetchBytes(mapUrl);
+                                if (init != null) {
+                                    out.write(init);
+                                    out.flush();
+                                    total += init.length;
+                                    initWritten = true;
+                                }
+                            }
                         }
 
                         int target = 6;
@@ -121,11 +146,27 @@ public class HlsRecorder {
                                 .compile("#EXT-X-TARGETDURATION:(\\d+)").matcher(pl);
                         if (m.find()) target = Integer.parseInt(m.group(1));
 
+                        // v10.29: ilk turda DVR penceresinin TAMAMI indiriliyordu
+                        // (TRT'de ~20 dakikalık yayın 25 saniyede yazıldı, 43 MB).
+                        // Artık ilk turda yalnız son 3 parça alınır; eskiler "görüldü"
+                        // sayılır. Böylece kayıt gerçek süresiyle ve makul boyutta olur.
+                        java.util.List<String> segs = new ArrayList<String>();
                         for (String line : pl.split("\n")) {
                             line = line.trim();
                             if (line.length() == 0 || line.startsWith("#")) continue;
-                            if (seen.contains(line)) continue;
-                            seen.add(line);
+                            segs.add(line);
+                        }
+                        // v10.29 (2): bazı CDN'ler her istekte segment adresine yeni
+                        // jeton ekliyor; adres değiştiği için aynı parça tekrar tekrar
+                        // indiriliyordu (25 sn kayıt 8 dakikalık dosya oluyordu).
+                        // Artık her turda YALNIZ son parçalar alınır ve tekrar kontrolü
+                        // jeton (query) atılarak yapılır.
+                        int from = Math.max(0, segs.size() - 4);
+                        for (int si = from; si < segs.size(); si++) {
+                            String line = segs.get(si);
+                            String key = line.contains("?") ? line.substring(0, line.indexOf('?')) : line;
+                            if (seen.contains(key)) continue;
+                            seen.add(key);
                             String segUrl = line.startsWith("http") ? line : base + line;
                             // M-26: master "?token=..." tasiyorsa segment de tasimali
                             // (jetonlu CDN'lerde segment 403 veriyordu).
@@ -153,6 +194,10 @@ public class HlsRecorder {
                         try { ctx.getContentResolver().update(pendingUri, fin, null, null); } catch (Exception ignored) { }
                     }
                 }
+                try {
+                    long sec = (System.currentTimeMillis() - recStart) / 1000L;
+                    Prefs.saveRecordingSeconds(ctx, fname, sec);
+                } catch (Throwable ignored) { }
                 if (listener != null) listener.onStopped(savedPath, total, true);
             }
         }, "hls-recorder");
