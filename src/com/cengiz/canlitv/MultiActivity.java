@@ -51,6 +51,8 @@ public class MultiActivity extends android.app.Activity {
     private TextView dataRef;
     private LinearLayout col;
     private TextView clock;
+    /** Telefon yatay 4 ekran: ortadaki anfi paneli. */
+    private AmpPanel amp;
     private HlsRecorder recorder = new HlsRecorder();
     private int recSlot = 1;
     private boolean foreground = true;
@@ -399,9 +401,11 @@ public class MultiActivity extends android.app.Activity {
         for (int i = 0; i < 4; i++) {
             ViewGroup par = (ViewGroup) slots[i].getParent();
             if (par != null) par.removeView(slots[i]);
+            slots[i].align(Gravity.CENTER);
         }
+        amp = null;
         col.removeAllViews();
-        if (n == 4) {
+        if (n == 4 && (tablet || !landscape())) {
             warnIfFourPanesUnsafe();
             LinearLayout r1 = new LinearLayout(this);
             LinearLayout r2 = new LinearLayout(this);
@@ -419,6 +423,42 @@ public class MultiActivity extends android.app.Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             col.addView(r2, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        } else if (n == 4 && !tablet && landscape()) {
+            // TELEFON YATAY 4 EKRAN: kanallar sağa/sola yaslanır, ortada kalan
+            // boşluğu anfi paneli kapatır (genişliği ekran ölçüsünden hesaplanır).
+            warnIfFourPanesUnsafe();
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+
+            LinearLayout leftCol = new LinearLayout(this);
+            leftCol.setOrientation(LinearLayout.VERTICAL);
+            leftCol.addView(slots[0], new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            leftCol.addView(slots[1], new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+            LinearLayout rightCol = new LinearLayout(this);
+            rightCol.setOrientation(LinearLayout.VERTICAL);
+            rightCol.addView(slots[2], new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            rightCol.addView(slots[3], new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+            slots[0].align(Gravity.START | Gravity.CENTER_VERTICAL);
+            slots[1].align(Gravity.START | Gravity.CENTER_VERTICAL);
+            slots[2].align(Gravity.END | Gravity.CENTER_VERTICAL);
+            slots[3].align(Gravity.END | Gravity.CENTER_VERTICAL);
+
+            amp = new AmpPanel(this, ampHost);
+            row.addView(leftCol, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            row.addView(amp, new LinearLayout.LayoutParams(dp(120),
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            row.addView(rightCol, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            col.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            fitAmp();
         } else if (landscape()) {
             // YATAY 1-3 EKRAN: yan yana, her biri tam yükseklik (2/3 ekran genişliğinde
             // alt alta dizmek dikeyde boşluk bırakıyordu).
@@ -440,6 +480,62 @@ public class MultiActivity extends android.app.Activity {
         refreshPaneButtons();
         saveState();
     }
+
+    /**
+     * Anfi genişliğini ekran ölçüsüne göre hesaplar: iki kolonun pencereye 16:9
+     * sığması için gereken genişlik çıkarılır, kalan tam olarak anfi olur.
+     * Yerleşim oturunca birkaç kez yeniden ölçer (banner yüksekliği değişebiliyor).
+     */
+    private void fitAmp() {
+        if (amp == null) return;
+        for (int delay : new int[]{0, 500, 1400}) {
+            amp.postDelayed(new Runnable() {
+                @Override public void run() {
+                    if (amp == null) return;
+                    int W = col.getWidth();
+                    int H = col.getHeight();
+                    if (W <= 0 || H <= 0) return;
+                    int cellH = H / 2;                       // 4 ekran = 2 satır
+                    int videoW = (int) (cellH * 16f / 9f);   // 16:9 pencerenin gerçek genişliği
+                    int ampW = W - 2 * videoW;               // kolonlara kalan = anfi
+                    ampW = Math.max(dp(72), Math.min(dp(230), ampW));
+                    ViewGroup.LayoutParams lp = amp.getLayoutParams();
+                    if (lp != null && lp.width != ampW) {
+                        lp.width = ampW;
+                        amp.setLayoutParams(lp);
+                    }
+                }
+            }, delay);
+        }
+    }
+
+    private void soloAudio(int i) {
+        for (int j = 0; j < 4; j++) audible[j] = (j == i);
+        applyAudio();
+        saveState();
+    }
+
+    private void muteAllAudio() {
+        for (int j = 0; j < 4; j++) audible[j] = false;
+        applyAudio();
+        saveState();
+    }
+
+    private final AmpPanel.Host ampHost = new AmpPanel.Host() {
+        @Override public int paneCount() { return paneCount; }
+
+        @Override public String channelName(int i) {
+            try { return list.get(slots[i].chan).name; } catch (Exception e) { return "-"; }
+        }
+
+        @Override public boolean audioOn(int i) { return i < 4 && audible[i]; }
+
+        @Override public long bytes(int i) { return i < 4 ? slots[i].bytes.get() : 0; }
+
+        @Override public void soloAudio(int i) { MultiActivity.this.soloAudio(i); }
+
+        @Override public void muteAll() { muteAllAudio(); }
+    };
 
     private void saveState() {
         StringBuilder b = new StringBuilder("__last__|");
@@ -654,6 +750,18 @@ public class MultiActivity extends android.app.Activity {
                     return true;
                 }
             });
+        }
+
+        /** Görüntüyü pencere içinde sola/sağa yaslar (anfi paneli için). */
+        void align(int gravity) {
+            try {
+                FrameLayout.LayoutParams lp =
+                        (FrameLayout.LayoutParams) frame.getLayoutParams();
+                if (lp != null) {
+                    lp.gravity = gravity;
+                    frame.setLayoutParams(lp);
+                }
+            } catch (Exception ignored) { }
         }
 
         void setChannel(int i) {

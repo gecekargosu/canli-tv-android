@@ -691,5 +691,16 @@
   "unpackedBytes": 8710204,
   "dexFiles": 1,
   "classes": 7350
+ },
+ {
+  "versionName": "10.26",
+  "versionCode": "135",
+  "apkBytes": 4407362,
+  "sha256": "b369ca912080cbb5b19e2935785abae713b05ba25c6ef37af1f085696e57d016",
+  "signSha256": "f3996c67ef0e0e0420f442fe3fcf6303a17caa88dcba8a2b19a10cd95c92b8d5",
+  "zipEntries": 426,
+  "unpackedBytes": 8628675,
+  "dexFiles": 1,
+  "classes": 7356
  }
 ]
