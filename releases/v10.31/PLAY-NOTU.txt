@@ -1,0 +1,4 @@
+• Yeni: Ayarlar → "Güncelleme denetle" — yeni sürüm varsa uygulama içinden indirilir, kurulum tek dokunuş.
+• Star TV geri geldi; büyük kanallar (ATV, TV8, Show TV, Star TV, Kanal D, Teve2) artık listenin başında ve listeden düşmüyor.
+• Teve2, DMAX ve TLC eklendi.
+• Yüzen pencere (PiP) iyileştirmesi: yalnız yayın görünüyor, siyah şerit ve reklam bandı yok.

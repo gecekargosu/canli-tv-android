@@ -130,6 +130,14 @@ public final class Update {
             Toast.makeText(a, "Güncelleme adresi tanımlı değil", Toast.LENGTH_LONG).show();
             return;
         }
+        // Play paketinde REQUEST_INSTALL_PACKAGES izni bilinçli olarak YOK
+        // (Play politikası: Play'den dagitilan uygulama kendi APK'sını kuramaz).
+        // O sürümde tek dokunuşla Play sayfası açılır.
+        if (!installDeclared(a)) {
+            Toast.makeText(a, "Yeni sürüm Play'de · mağaza sayfası açılıyor", Toast.LENGTH_LONG).show();
+            openPlay(a);
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 26) {
             boolean ok;
             try {
@@ -187,6 +195,38 @@ public final class Update {
             Toast.makeText(a, "İndirme başladı · bitince kurulum ekranı açılacak", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Toast.makeText(a, "İndirilemedi: " + e.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Bu paket kendi APK'sını kurma iznini taşıyor mu? (Play paketinde yok.) */
+    static boolean installDeclared(Context c) {
+        try {
+            String[] req = c.getPackageManager()
+                    .getPackageInfo(c.getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS)
+                    .requestedPermissions;
+            if (req != null) {
+                for (String p : req) {
+                    if (android.Manifest.permission.REQUEST_INSTALL_PACKAGES.equals(p)) return true;
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    /** Play mağaza sayfasını açar (market:// yoksa web). */
+    static void openPlay(Context c) {
+        String pkg = c.getPackageName();
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+        } catch (Exception e) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://play.google.com/store/apps/details?id=" + pkg));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(i);
+            } catch (Exception ignored) { }
         }
     }
 

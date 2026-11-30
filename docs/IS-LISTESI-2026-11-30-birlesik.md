@@ -97,6 +97,21 @@ fMP4), P-13 (kayıt süresi), P-18 (radyo i18n). Açık kalanlar: yukarıdaki B 
 
 | C-6 | Play'e yükleme (10.30) | **✓ yapıldı** | Servis hesabı API'siyle kapalı test (alpha) kanalına `app-release.aab` yüklendi: versionCode **139**, sürüm adı "UMAY Multi TV 10.30", durum `completed`, sürüm notu `releases/v10.30/PLAY-NOTU.txt` (464 karakter, tr-TR + en-US). Play hızlı kontrolleri bitince incelemeye otomatik gönderiliyor |
 
-Açık kalan: PiP tablette denenmedi; "Bize yaz" mail düzeltmesinin yeni sürümle
-son testi; TV8'in "Gizli" listesinden geri alınması; üretim (production) kanalı boş —
-kapalı test şartı (12 tester / 14 gün) tamamlanınca üretime çıkış ayrı adım.
+Açık kalan: "Bize yaz" mail düzeltmesinin yeni sürümle son testi; TV8'in "Gizli"
+listesinden geri alınması; üretim (production) kanalı boş — kapalı test şartı
+(12 tester / 14 gün) tamamlanınca üretime çıkış ayrı adım.
+
+## F) 1 Aralık 2026 — 10.31 (140) turu
+
+| # | İş | Durum | Ayrıntı |
+|---|----|-------|---------|
+| F-1 | **Uygulama içi güncelleme** | **✓** | Yeni `Update.java` + Ayarlar → "🔄 Güncelleme denetle". `update.json` (depo kökü, GitHub raw) okunur → yeni sürüm varsa "İndir ve kur" → DownloadManager ile APK indirilir → FileProvider (`com.cengiz.canlitv.files`) + `ACTION_VIEW` ile sistem kurulum ekranı açılır. APK: `https://github.com/gecekargosu/canli-tv-android/releases/download/v10.31/CanliTV.apk` |
+| F-2 | **Star TV kayboldu** | **✓** | Sebep: Star TV 9.88'de (parametresiz kaynak bulunamadığı için) `channels.m3u`'dan tamamen çıkarılmıştı, ayrıca "sabit kanal" listesinde de yoktu → doğrulanmış liste sıralaması onu listenin sonuna düşürüyordu. Çözüm: yayın adresi (`dogus.daioncdn.net/startv/startv_720p.m3u8?app=…`) doğrulandı, listeye geri eklendi ve `PINNED_TR`'ye alındı. Sabit sıra: **1 ATV · 2 TV8 · 3 Show TV · 4 Star TV · 5 Kanal D · 6 Teve2** |
+| F-3 | **İlçe kanalları üstte** | **✓** | Aynı kök neden: ulusal kanallar doğrulanmış (good) listede yoksa sıralamada sona düşüyor, doğrulanmış yerel kanallar öne çıkıyordu. Sabit liste genişletildi + ölü-kanal sayacından muafiyet korundu |
+| F-4 | **Teve2 / DMAX / TLC** | **✓** | Teve2: `live.duhnet.tv/S2/HLS_LIVE/teve2np/track_4_1000/playlist.m3u8` (200, segment doğrulandı). DMAX: `dygvideo.dygdigital.com/live/hls/dmaxdai?m3u8` → daioncdn (302→200). TLC: `…/tlctvdai?m3u8` (302→200). Yedek adresler `ChannelRepo.FALLBACK`'ta |
+| F-5 | **Discovery Türkiye** | **✗ eklenemedi** | DYG/daioncdn tarafında yayın yok (kanal kapalı); `dygvideo` yolunda `discovery*` tüm varyantlar 404 |
+| F-6 | **PiP tablete** | **✓** | 1600×2560 tablet, Star TV oynarken HOME → `mLastReportedPictureInPictureMode=true`, pencere içinde yayın tam görünüyor, siyah şerit/reklam bandı yok (`_tmp/tab-pip2-s.jpg`) |
+| F-7 | **Play politikası** | **✓** | Play, `REQUEST_INSTALL_PACKAGES` beyanı istedi (403: "request install packages permission declaration needs to be updated"). Çözüm: `gradle-build.sh` AAB üretirken `tools/play-manifest-filter.py` izni + FileProvider'ı çıkarıyor. Play paketinde `Update.installDeclared()` false döner → düğme Play mağaza sayfasını açar. Doğrudan APK'da tam indir-kur çalışır |
+| F-8 | **Play'e yükleme (10.31)** | **✓** | alpha kanalına versionCode **140**, "UMAY Multi TV 10.31", `completed`, sürüm notu `releases/v10.31/PLAY-NOTU.txt` |
+| F-9 | **GitHub** | **✓** | Commit `59b30a9` + `19e8dc1` → `main`; Release **v10.31** (APK eki 4.415.442 bayt) |
+| F-10 | **Cihazlar** | **✓** | Telefon `Z5R87DU8V4LBSOVG` + tablet `can7irbyrcztp7pb` → 10.31 (140) kuruldu |

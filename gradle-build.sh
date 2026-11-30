@@ -17,6 +17,15 @@ GRADLE="$TOOLS/gradle-8.14.3/bin/gradle"
 mkdir -p _build/gradle
 sed 's/ *package="com\.cengiz\.canlitv"//' AndroidManifest.xml > _build/gradle/AndroidManifest.xml
 
+# Play (AAB) paketine kendi kendine kurulum izni GIRMEZ: Play politikasi
+# "Play'den dagitilan uygulama kendi APK'sini kuramaz" der. Uygulama bu durumda
+# Guncelleme dugmesinde Play sayfasini acar. Dogrudan APK izni tasimaya devam eder.
+case " $* " in
+  *bundleRelease*|*bundle*)
+    python tools/play-manifest-filter.py _build/gradle/AndroidManifest.xml
+    ;;
+esac
+
 printf 'sdk.dir=C:/Users/isitm/AppData/Local/Android/Sdk\n' > local.properties
 
 export JAVA_HOME="$JDK"
