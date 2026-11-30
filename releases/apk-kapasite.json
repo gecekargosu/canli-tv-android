@@ -669,5 +669,16 @@
   "unpackedBytes": 8542203,
   "dexFiles": 1,
   "classes": 7350
+ },
+ {
+  "versionName": "10.22",
+  "versionCode": "131",
+  "apkBytes": 4512830,
+  "sha256": "7033f8e19ff49a4d85b7202dcdcc7b78f8e78a331a671fd4d1dfafd757315673",
+  "signSha256": "f3996c67ef0e0e0420f442fe3fcf6303a17caa88dcba8a2b19a10cd95c92b8d5",
+  "zipEntries": 426,
+  "unpackedBytes": 8731623,
+  "dexFiles": 1,
+  "classes": 7350
  }
 ]

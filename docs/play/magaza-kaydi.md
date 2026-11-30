@@ -198,6 +198,40 @@ içinde play üçgeni + 2×2 kanal ızgarası (çoklu ekran farkımız). 48 px't
 Yayına almak istersen: `ikon-yeni-512.png` → Console → Mağaza kaydı → Uygulama ikonu.
 Uygulama içi `res/mipmap` ikonları ayrıca üretilmeli (adaptive icon + legacy).
 
+## 3d. Yeni ikon adayları (30 Kasım 2026, akşam)
+
+Kullanıcı isteği: "ikon TV + radyo hissi vermeli, neon yakışıyor, lacivert-turuncu seviliyor,
+çoklu ekran vurgulanmalı". Gönderilen 4 referans logo analiz edildi (TV gövdesi + ayrı/gömülü
+radyo, 3 ekran, neon cyan+orange, altta "TV + Radyo" yazısı). Üretilen 8 aday
+`docs/play/ikon-aday/aday-N.png`:
+
+| # | Ne | Güçlü yanı | Zayıf yanı |
+|---|---|---|---|
+| 1 | Neon TV, sağ panelde radyo düğmesi + ızgara, altta "TV + RADYO" | Dengeli, yazı okunaklı | 2 ekran (3.'sü eksik) |
+| 2 | Turuncu retro TV: 3 foto ekran (stadyum/haber/şehir) + radyo ızgarası ve krom düğme | En "zengin" görsel, 3 ekran + radyo net | Fotoğraf dokusu 48 px'te kaybolur; köşelerde beyaz zemin kalıyor |
+| 3 | Minimal flat: TV konturu + sağda turuncu radyo sinyali | En sade, en modern | 2 ekran, yazı ince |
+| 4 | Turuncu TV + ayrı radyo cihazı, 3 yığın ekran, altta yazı | TV/radyo ayrımı en anlaşılır | Yazı alanı fazla; küçükte detay kaybı |
+| 5 | Neon TV, sağ sütunda frekans çizgileri + hoparlör | Radyo hissi en güçlü | Yatay 2 ekran, çok çizgi |
+| 6 | Rozet: turuncu çerçeve, TV içinde futbol topu + play, "TV + RADYO / MULTI" | Spor + TV sinyali | İç içe çerçeve küçükte kirleniyor |
+| 7 | TV + ayrı radyo, tam lacivert zemin, yazısız, kalın neon hat | **48 px'te en okunaklı**, yazı yok | 2 ekran |
+| 8 | Tek gövde: sol 2 ekran, sağ radyo paneli (düğme + ızgara) | Bütünlüklü, sade | 2 ekran, köşelerde beyaz zemin |
+
+**Karar (30.11.2026 akşam): aday-2 seçildi** — turuncu retro TV, içinde 3 ekran (çoklu ekran),
+alt panelde radyo ızgarası + krom ayar düğmesi, sağ üstte sinyal yayları, altta "TV + RADYO".
+
+- Uygulama ikonu: `res/mipmap-{mdpi..xxxhdpi}/ic_launcher.png` (eski sürümler) +
+  `res/drawable-*/ic_launcher_foreground.png` (adaptive, arka plan `#010920`) → **v10.22 / 131**.
+- Play mağaza ikonu (512²): `docs/play/ikon-final-512.png` — Console → Mağaza kaydı →
+  Uygulama ikonu alanına bu dosya yüklenir (henüz yüklenmedi).
+- Tam boy: `docs/play/ikon-final-1024.png`. Telefonda ana ekranda doğrulandı (30.11, 16:33).
+
+## 3e. Site ve sosyal hesaplar (30 Kasım 2026)
+
+- Site: <https://umay-multi-tv-gq3zer.freebuff.site> (tanıtım sayfası + `/indir` + politikalar)
+- Tanıtım videosu: <https://youtu.be/EMBpWqNEArM> — **Play mağaza kaydına henüz eklenmedi**
+- Instagram: `@tv.umay`, `@turuncu.zebra` — site alt bilgisinde bağlantılı
+- GitHub: <https://github.com/gecekargosu/canli-tv-android>
+
 ## 4. Görseller
 
 | Play alanı | Ölçü | Dosya | Durum |

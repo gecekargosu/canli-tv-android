@@ -111,24 +111,69 @@ async function listLogs(env, url) {
 
 // ---------------------------------------------------------------- indirme sayfasi
 const APK_URL =
-  "https://github.com/gecekargosu/canli-tv-android/releases/download/v9.93/CanliTV-9.93.apk";
+  "https://github.com/gecekargosu/canli-tv-android/releases/download/v10.22/CanliTV.apk";
 
 function downloadPage() {
-  return html(`<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<body style="font-family:system-ui;background:#11151c;color:#f5f7fa;padding:26px;max-width:520px;margin:0 auto">
-<h1 style="color:#ff7a18;margin:0 0 4px">UMAY Multi TV</h1>
-<p style="color:#9aa4b2;margin:0 0 20px">3.400+ canli TV kanali (55 ulke) + radyo</p>
-<a href="${APK_URL}" style="display:block;text-align:center;background:#ff7a18;color:#111;padding:18px;border-radius:16px;text-decoration:none;font-weight:bold;font-size:18px">⬇ APK indir (Android 8+)</a>
-<h2 style="font-size:16px;margin:26px 0 8px">Nasil kurulur?</h2>
-<ol style="color:#c7d0dc;line-height:1.6;padding-left:20px;font-size:14px">
-<li>Yukaridaki dugmeye bas, dosya insin (yaklasik 4 MB).</li>
-<li>Inen dosyaya dokun. \"Bilinmeyen kaynaklara izin ver\" derse, ayarlardan bu tarayici icin izin ver.</li>
-<li>Kur → Ac. Baska izin gerekmez.</li>
+  return html(`<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UMAY Multi TV — APK indir</title>
+<meta name="description" content="UMAY Multi TV APK indir: 120 canlı TV kanalı, 31 radyo, 55 ülke listesi, 1-4 ekran.">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#070b12;color:#eaf0f8;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background-image:radial-gradient(700px 320px at 70% 0%,rgba(255,122,24,.16),transparent 65%),radial-gradient(600px 300px at 10% 0%,rgba(62,200,255,.12),transparent 60%)}
+  main{max-width:560px;margin:0 auto;padding:34px 22px 60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;color:#fff;text-decoration:none;margin-bottom:26px}
+  .brand img{width:34px;height:34px;border-radius:9px}
+  h1{font-size:30px;line-height:1.15;letter-spacing:-.8px;margin:0 0 8px}
+  h1 span{color:#ff7a18}
+  .lead{color:#9aa8bd;margin:0 0 22px}
+  .cta{display:block;text-align:center;background:linear-gradient(180deg,#ff8a2e,#f56a00);color:#180c02;
+    padding:18px;border-radius:14px;text-decoration:none;font-weight:800;font-size:18px;
+    box-shadow:0 12px 30px rgba(255,122,24,.3)}
+  .meta{text-align:center;color:#7f8da3;font-size:13px;margin:10px 0 0}
+  h2{font-size:17px;margin:32px 0 10px}
+  ol{color:#c7d0dc;line-height:1.7;padding-left:20px;font-size:15px}
+  ul.chk{list-style:none;padding:0;margin:8px 0 0;font-size:15px;color:#c7d0dc}
+  ul.chk li{padding-left:24px;position:relative;margin:6px 0}
+  ul.chk li::before{content:"✓";position:absolute;left:0;color:#ff7a18;font-weight:800}
+  .note{background:#0e1626;border:1px solid #1d283c;border-left:3px solid #3ec8ff;border-radius:12px;
+    padding:14px 16px;color:#c6d2e3;font-size:14px;margin-top:22px}
+  footer{margin-top:34px;padding-top:16px;border-top:1px solid #1d283c;color:#7f8da3;font-size:13.5px}
+  a{color:#3ec8ff}
+</style></head><body><main>
+<a class="brand" href="/"><img src="/ekran/ikon-192.png" alt=""> UMAY Multi TV</a>
+<h1>Uygulamayı <span>indir</span></h1>
+<p class="lead">120 canlı Türk kanalı, 31 radyo, 55 ülke listesi ve aynı anda 1–4 ekran.
+Hesap yok, abonelik yok.</p>
+<a class="cta" href="${APK_URL}">⬇ APK indir (Android 8+)</a>
+<p class="meta">Sürüm 10.22 · yaklaşık 4 MB · imzalı APK</p>
+
+<h2>Nasıl kurulur?</h2>
+<ol>
+<li>Yukarıdaki düğmeye bas, dosya insin.</li>
+<li>İnen dosyaya dokun. “Bilinmeyen kaynaklara izin ver” derse, yalnız bu tarayıcı için izin ver.</li>
+<li>Kur → Aç. Ülke seç, liste gelsin. Başka izin gerekmez.</li>
 </ol>
-<p style="color:#9aa4b2;font-size:12px;line-height:1.6">Play Store surumu gelistirici dogrulamasi
-onayindan sonra yayinlanacak; o zamana kadar buradan indirilebilir. Guncelleme geldiginde ayni
-adresten yeni dosyayi indirip uzerine kurabilirsin (ayarlarin korunur).</p>
-<p><a href="/" style="color:#ff7a18">Siteye don</a></p></body>`);
+
+<h2>İçinde ne var?</h2>
+<ul class="chk">
+<li>120 Türk kanalı (gömülü, internet gerekmez) + 55 ülke listesi</li>
+<li>31 radyo, ekran kilitliyken de çalar</li>
+<li>1–4 pencere, her pencerenin sesi ayrı, kayıtlı setler</li>
+<li>Numaralı kanal, favori, gizleme, kalite ve günlük veri limiti</li>
+<li>Uyku zamanlayıcısı, küçük pencere (PiP), 8 dil</li>
+</ul>
+
+<div class="note"><b>Not:</b> Play Store sürümü geliştirici doğrulaması tamamlanınca yayınlanacak;
+o zamana kadar uygulama buradan kurulur. Güncellemede aynı adresten yeni dosyayı indirip
+üzerine kurabilirsin (ayarların korunur).</div>
+
+<footer>© 2026 UMAY Multi TV · <a href="/">Site</a> ·
+<a href="/gizlilik-politikasi">Gizlilik</a> · <a href="/kullanim-kosullari">Koşullar</a> ·
+<a href="/telif-bildirimi">Telif</a><br>
+Yayınlar üçüncü tarafların halka açık akışlarıdır; uygulama yayın barındırmaz.</footer>
+</main></body></html>`);
 }
 
 // ---------------------------------------------------------------- yardimcilar
