@@ -253,3 +253,17 @@ Not: Play Store'da "hangi kulvarda ne kadar indirme var" araştırması bu madde
 | N-31 | **Çoklu ekran sağlık kontrolü** | ✅/not | Tablette 3 pencere aynı anda oynuyor ve ekran kaydında görünüyor. Telefonda da 3 ayrı video çözücü 25 fps çiziyor (`MediaCodec` logu mId 2/4/6), ancak **telefonun ekran kaydı 2 pencereyi siyah** veriyor (MIUI video katmanını yakalamıyor) → video bu yüzden tablette çekildi. Uygulama hatası yok |
 | N-32 | **10.23 yayını** | ⏳ | `releases/v10.23/` (APK + AAB + notlar), GitHub `v10.23` release, site `/indir` bağlantısı ve sürüm yazısı güncellendi |
 | N-33 | **Kalanlar** | ⏳ | (1) Play mağaza ikonu 512 yüklemesi — dosya hazır, Console'a kullanıcı yüklüyor · (2) mağaza ekran görüntüleri 10.23'ten yenilenecek · (3) 302 çeviri + Arapça RTL · (4) UMP AEA · (5) ölü kanal taraması cron · (6) üretim erişimi sonrası AAB yükleme |
+
+---
+
+## 0.3 — v10.24 turu (30 Kasım 2026, gece)
+
+| # | İş | Durum | Kanıt |
+|---|---|---|---|
+| N-34 | **"Bize yaz" özelliği** | ✅ | `SettingsActivity` → 💬 **Bize yaz · istek & öneri** satırı. Diyalog: mesaj kutusu + "Gönder". Gönderim `ACTION_SENDTO mailto:cengizkilic1980@gmail.com`; uygulama yoksa `ACTION_SEND` seçici. Konu: "UMAY Multi TV · istek/öneri"; gövdeye **cihaz modeli + Android sürümü + uygulama sürümü** otomatik eklenir, kullanıcı mesajı üstte kalır. Ayarlar alt listesinde satır doğrulandı (`_tmp/ayarlar-alt.txt`) |
+| N-35 | **10.24 derleme + iki cihaz** | ✅ | versionCode **133** / versionName **10.24**, APK **4.491.614 bayt**, iki cihaza `install -r` → Success |
+| N-36 | **Reklamları kayıt için kapatma** | ✅ | Telefon: sahip modu (Ayarlar başlığına 5 dokunuş, nokta 744,360) → reklamlar kapalı. Tablet: "Reklam izle · 15 dk reklamsız" ödüllü reklam. Kayıtlarda telefon banner'sız |
+| N-37 | **Tanıtım videoları (parçalı çekim + kurgu)** | ✅ | Telefon 720×1560 / tablet 1280×650 kaynak; her özellik ayrı klip (`_build/rec_parts.py`, `rec_tablet.py`) → `_build/build_video.py` (ffmpeg: fade, drawtext yazı, zoomlu kareler). Çıktı: `site/public/video/telefon-tanitim.mp4` (**113 sn**, 540×1170, 1,8 MB) + `tablet-tanitim.mp4` (8 sn, 1280×626, 536 KB) + posterler. Sahneler: liste, favori, düzen/taşı-sil, oynatıcı, çoklu ekran (3 kanal), radyo, ABD listesi, ayarlar (ekonomi + 400 MB limit), bize yaz, Play'de yıldız |
+| N-38 | **Site: telefon + tablet video bölümü** | ✅ | `#video` yenilendi: solda telefon çerçevesinde dikey video, sağda tablet çerçevesinde 4 ekran videosu, altında zaman damgalı "Telefonda ne var?" listesi. Hero: "aynı anda 4 ekran", v10.24 rozeti. Yeni kartlar: **Ekonomi modu**, **Bize yaz**, **Play'de yıldız**; "1–4 pencere" → "Telefonda 3, tablette 4 ekran". Yayın: preview + production deploy, `/video/*.mp4` → 200 `video/mp4` |
+| N-39 | **10.24 yayını** | ✅ | GitHub `v10.24` release (APK 4.491.614 bayt), `worker.js` APK_URL + `/indir` "Sürüm 10.24", EN sayfası v10.24 |
+| N-40 | **Kalanlar** | ⏳ | (1) Telefonun **yatay** görüntüsü kayda alınamadı: MIUI ekran kaydı video katmanını siyah veriyor, cihaz dikey kilitli → yatay sahne videoda yok · (2) tablette 4 pencerenin **hepsi farklı kanal** hâli yakalanamadı (yayın yüklenmedi), ekran sayısı çubuğu gösterildi · (3) Play mağaza ikonu/ekran görüntüleri · (4) AAB yükleme (üretim erişimi) |

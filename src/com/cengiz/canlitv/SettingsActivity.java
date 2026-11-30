@@ -84,6 +84,10 @@ public class SettingsActivity extends Activity {
         DE.put("Telif / içerik bildir", "Urheberrecht / Inhalt melden");
         DE.put("Hata günlüğü", "Fehlerprotokoll");
         DE.put("Bizi değerlendir", "Bewerte uns");
+        DE.put("Bize yaz · istek & öneri", "Schreib uns · Wunsch & Idee");
+        DE.put("Bize yaz", "Schreib uns");
+        DE.put("Gönder", "Senden");
+        DE.put("Vazgeç", "Abbrechen");
         DE.put("Uygulamayı paylaş", "App teilen");
         // satır açıklamaları
         DE.put("Aylık 20 ₺ · reklam videosu ve banner gösterilmez", "20 ₺/Monat · keine Werbevideos und Banner");
@@ -542,6 +546,12 @@ public class SettingsActivity extends Activity {
                 "Play ›", new View.OnClickListener() {
                     @Override public void onClick(View v) { openStore(); }
                 });
+        // v10.24: kullanıcı isteği/önerisi doğrudan e-posta ile bize düşsün.
+        row("💬", "Bize yaz · istek & öneri",
+                "Kanal isteği, öneri veya şikâyet · mesajın e-posta olarak bize gider",
+                "Yaz ›", new View.OnClickListener() {
+                    @Override public void onClick(View v) { writeUs(); }
+                });
         row("📤", "Uygulamayı paylaş",
                 "Arkadaşına gönder · Play bağlantısıyla",
                 "Paylaş ›", new View.OnClickListener() {
@@ -901,6 +911,69 @@ public class SettingsActivity extends Activity {
                                 + getPackageName())));
             } catch (Exception e2) {
                 Toast.makeText(this, de("Play Store açılamadı"), Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    /**
+     * v10.24: "Bize yaz" — kullanıcı uygulamanın içinde yazar, mesaj e-posta
+     * olarak cengizkilic1980@gmail.com adresine gider. Cihaz/sürüm bilgisi
+     * otomatik eklenir ki "hangi telefonda, hangi sürümde" sorusu sorulmasın.
+     */
+    private void writeUs() {
+        final EditText msg = new EditText(this);
+        msg.setHint(de("Kanal isteği, öneri ya da sorun…"));
+        msg.setMinLines(4);
+        msg.setGravity(Gravity.TOP | Gravity.START);
+        msg.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        msg.setPadding(dp(12), dp(10), dp(12), dp(10));
+
+        new AlertDialog.Builder(this)
+                .setTitle(de("Bize yaz"))
+                .setMessage(de("Mesajın " + Ads.SUPPORT_EMAIL + " adresine gider. İstersen telefon "
+                        + "modelini ve istediğin kanalı yaz; cihaz bilgisi otomatik eklenir."))
+                .setView(msg)
+                .setPositiveButton(de("Gönder"), new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        sendUserMessage(msg.getText().toString());
+                    }
+                })
+                .setNegativeButton(de("Vazgeç"), null)
+                .show();
+    }
+
+    private void sendUserMessage(String text) {
+        String body = text == null ? "" : text.trim();
+        if (body.length() < 3) {
+            toast(de("Birkaç kelime yaz, sonra Gönder'e bas."));
+            return;
+        }
+        String ver = "?";
+        try {
+            ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) { }
+        body += "\n\n---\nSürüm: " + ver
+                + "\nCihaz: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+                + " · Android " + android.os.Build.VERSION.RELEASE
+                + "\nÜlke listesi: " + Prefs.country(this);
+
+        Intent mail = new Intent(Intent.ACTION_SENDTO,
+                android.net.Uri.parse("mailto:" + Ads.SUPPORT_EMAIL));
+        mail.putExtra(Intent.EXTRA_SUBJECT, "UMAY Multi TV · istek / öneri");
+        mail.putExtra(Intent.EXTRA_TEXT, body);
+        try {
+            startActivity(mail);
+        } catch (Exception e) {
+            // Cihazda e-posta uygulaması yoksa: metni paylaşacak herhangi bir uygulama.
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_EMAIL, new String[]{Ads.SUPPORT_EMAIL});
+            send.putExtra(Intent.EXTRA_SUBJECT, "UMAY Multi TV · istek / öneri");
+            send.putExtra(Intent.EXTRA_TEXT, body);
+            try {
+                startActivity(Intent.createChooser(send, de("Mesajı gönder")));
+            } catch (Exception e2) {
+                toast(de("E-posta uygulaması bulunamadı"));
             }
         }
     }
