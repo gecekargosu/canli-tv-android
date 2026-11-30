@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UMAY Multi TV — iş listesi (30.11.2026)</title>
+<style>
+  :root{--bg:#0b0f14;--card:#151b23;--line:#26303c;--txt:#e9eff7;--dim:#93a1b1;
+        --ok:#3fb950;--warn:#d29922;--bad:#f85149;--accent:#58a6ff;--orange:#ff7a18}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 18px 70px}
+  h1{font-size:24px;margin:0 0 4px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+  @media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat b{display:block;font-size:26px;line-height:1.1}
+  .stat span{font-size:12px;color:var(--dim)}
+  .g{color:var(--ok)}.y{color:var(--warn)}.r{color:var(--bad)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:18px}
+  .card h2{font-size:17px;margin:0 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+  tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .tok{background:rgba(63,185,80,.14);color:var(--ok);border:1px solid rgba(63,185,80,.4)}
+  .twarn{background:rgba(210,153,34,.14);color:var(--warn);border:1px solid rgba(210,153,34,.4)}
+  .tbad{background:rgba(248,81,73,.14);color:var(--bad);border:1px solid rgba(248,81,73,.4)}
+  .time{font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap;font-size:12.5px}
+  code{background:#0d1319;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12px}
+  .note{border-left:3px solid var(--orange);background:rgba(255,122,24,.08);padding:11px 13px;border-radius:8px;font-size:13px;margin-top:12px}
+  .note b{color:var(--orange)}
+  ul{margin:6px 0 0;padding-left:18px}li{margin:5px 0}
+  .bar{height:6px;border-radius:6px;background:#1d2731;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:64%;background:linear-gradient(90deg,var(--ok),#7ee787)}
+  .where{font-size:12px;color:var(--dim);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>UMAY Multi TV — iş listesi</h1>
+  <div class="sub">30 Kasım 2026 · sürüm <b>10.20 (129)</b> · her satır tarih + saatli · yeşil = bitti, sarı = sırada, kırmızı = engelli</div>
+
+  <div class="stats">
+    <div class="stat"><b class="g">20</b><span>Bugün bitti</span></div>
+    <div class="stat"><b class="y">8</b><span>Sırada (bende ya da test bitince)</span></div>
+    <div class="stat"><b class="r">3</b><span>Engelli (Google / sende)</span></div>
+    <div class="stat"><b>64%</b><span>Kapalı test ilerlemesi (14 günün 9'u)</span>
+      <div class="bar"><i></i></div></div>
+  </div>
+
+  <div class="card">
+    <h2>✅ Bugün bitenler (30 Kasım)</h2>
+    <table>
+      <tr><th>Saat</th><th>İş</th><th>Sonuç</th></tr>
+      <tr><td class="time">13:05</td><td>“Türk bayrağı var ama yabancı kanallar listeleniyor” şikâyeti</td>
+          <td>Kök neden: <code>ChannelRepo</code> her ülkeye <code>intl.m3u</code>'daki 8 kanalı ekliyordu.</td></tr>
+      <tr><td class="time">13:47</td><td>10.19 (128) — karışma düzeltildi</td>
+          <td>TR listesi <b>127 → 120</b>; cihazda doğrulandı, karışık kanal yok. Denetim: <span class="tag tok">TEMİZ</span></td></tr>
+      <tr><td class="time">13:48</td><td>Prysm (telefon) indirildi + açıldı</td><td><code>REFERANS/prysm/prysm-main</code> · 3,7 MB · MIT</td></tr>
+      <tr><td class="time">13:52</td><td>IPTVnator (masaüstü, en kapsamlı) indirildi</td><td><code>Masaüstü\IPTVnator-kaynak</code> · 208 MB · MIT</td></tr>
+      <tr><td class="time">14:02</td><td>Rakip özellik analizi</td><td>12 eksik / 8 üstünlük çıkarıldı → <code>docs/RAPOR-acik-kaynak-ve-magaza-2026-11-30.md</code></td></tr>
+      <tr><td class="time">14:06</td><td>Play mağaza simülasyonu</td><td><code>docs/play-magaza-simulasyon.html</code> + ekran görüntüsü</td></tr>
+      <tr><td class="time">14:18</td><td>10.19 AAB üretildi</td><td><code>CANLI-TV-APP/CanliTV.aab</code> · versionCode <b>128</b></td></tr>
+      <tr><td class="time">14:40</td><td><b>DE→TR geçişi cihazda test edildi</b></td><td>DE 113 kanal (saf Almanca: 3sat, Alex Berlin…), TR 120 kanal; karışık kanal <b>0</b> ✅</td></tr>
+      <tr><td class="time">15:05</td><td><b>10.20 (129) — abonelik kaldırıldı</b></td><td>Ayarlar'da abonelik satırı yok, Play faturalandırma çağrısı yok; ödüllü 15 dk kaldı</td></tr>
+      <tr><td class="time">15:20</td><td>Öne çıkan görsel + 3 ekran görüntüsü yenilendi</td><td>1024×500 yeni sayılarla; görüntüler 10.20 cihazdan (1280×2372)</td></tr>
+      <tr><td class="time">15:30</td><td>Rakip analizi (Play Store, 9 uygulama)</td><td><code>docs/RAPOR-rakipler-ve-yol-haritasi-2026-11-30.md</code></td></tr>
+      <tr><td class="time">15:35</td><td>Tanıtım videosu doğrulandı ve kaydedildi</td><td>youtu.be/EMBpWqNEArM — Console'a eklenmeyi bekliyor</td></tr>
+      <tr><td class="time">13:30</td><td>AdMob 11 reklam birimi + tanılama</td><td>Gerçek banner doldu, çökme yok</td></tr>
+    </table>
+    <div class="where">Tam liste: <code>docs/TUM-ISLER-VE-YENI-LISTE-2026-11-30.md</code></div>
+  </div>
+
+  <div class="card">
+    <h2>🟡 Sırada — yapılabilir (gelire zarar vermez)</h2>
+    <table>
+      <tr><th>#</th><th>İş</th><th>Kim</th><th>Neden / not</th></tr>
+      <tr><td>1</td><td>10.19 AAB'yi kapalı teste yükle (dosya hazır)</td><td>sen</td>
+          <td>Play Console → Kapalı test → sürüm oluştur. Yükleme hesabında olduğu için bende değil.</td></tr>
+      <tr><td>2</td><td>EPG hafif sürüm: “şimdi / sırada” satırı (yalnız büyük TR kanalları)</td><td>ben</td>
+          <td>Rakiplerde olup bizde olmayan <b>en büyük</b> fark. Kendi JSON'umuz → telif riski yok.</td></tr>
+      <tr><td>3</td><td>Kendi listemi otomatik yenileme (15 dk / günlük)</td><td>ben</td><td>Prysm'de var; 20 satır kod.</td></tr>
+      <tr><td>4</td><td>Mağaza metnini 8 dile göre güncelle</td><td>ben</td><td>“kısmen 3 dil” yazıyor, gerçek 8.</td></tr>
+      <tr><td>5</td><td>Play Console'a görselleri + videoyu + yeni AAB'yi gir</td><td>sen</td><td>Dosyalar hazır: <code>docs/play/</code> · video bağlantısı hazır.</td></tr>
+      <tr><td>6</td><td>Açık testi başlat (yorumlar açılsın)</td><td>sen</td><td>Arkadaşların puan/yorum verebilsin. Mağaza metni/görseller artık düzgün.</td></tr>
+      <tr><td>7</td><td><b>EPG hafif sürüm</b> (şimdi/sırada) + <b>liste otomatik yenileme</b></td><td>ben</td><td>Rakiplerin en büyük farkı; n8n günlük EPG JSON'u üretebilir.</td></tr>
+      <tr><td>8</td><td>Dahili uygulama paylaşımı bağlantısı</td><td>sen</td><td>E-posta istemez; linke tıklayan kurar. Arkadaşlara atmak için en pratik yol.</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>🔴 Engelli — bizde bitmiyor</h2>
+    <table>
+      <tr><th>İş</th><th>Neden</th><th>Ne zaman açılır</th></tr>
+      <tr><td>Üretim erişimi başvurusu</td><td>12 tester × 14 gün kesintisiz şartı</td><td><b>11–12 Aralık 2026</b></td></tr>
+      <tr><td>AdMob → mağaza bağlantısı</td><td>Mağaza sayfası yayında değil (404)</td><td>Üretim yayınından sonra</td></tr>
+      <tr><td>Reklamsız abonelik</td><td>v10.20 ile <b>tamamen kaldırıldı</b> (tek gelir: reklam)</td><td>—</td></tr>
+      <tr><td>AdSense ödeme eşiği (100 $)</td><td>Ödeme sayfası oturumdan okunamıyor</td><td>Sen kontrol edeceksin</td></tr>
+    </table>
+    <div class="note"><b>Gelir kararı uygulandı (15:05):</b> abonelik programdan ve metinden kaldırıldı,
+      tek gelir reklam. Ödüllü reklamla 15 dk reklamsız süre korunuyor. Yeni AAB: <b>10.20 (129)</b>.</div>
+  </div>
+
+  <div class="card">
+    <h2>📌 “Başla” butonları ne işe yarıyor?</h2>
+    <ul>
+      <li><b>Açık test — Başla:</b> uygulamayı herkesin indirebildiği test. <b>Gerekmiyor.</b> Açarsan ücretsiz indirme sayısı artar ama puan/yorumlar da herkese açılır; hazır değilsek kötü yorum riski.</li>
+      <li><b>Dahili test — Başla:</b> 100 e-posta ile hızlı test. Kapalı test zaten dönüyor, <b>gerekmiyor.</b></li>
+      <li><b>Dahili uygulama paylaşımı — Başla:</b> bağlantıyla APK dağıtma. Test için <b>isteğe bağlı</b>.</li>
+      <li><b>Kapalı test → alpha:</b> zaten etkin (125 / 10.16, 178 ülke). Üretim hakkı buradan kazanılıyor — <b>bu yüzden 14 günü bozmamak kritik.</b></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>💰 AdMob / AdSense durumu</h2>
+    <ul>
+      <li><b>AdMob:</b> 11 gerçek birim (banner 3, radyo banner 2, geçiş 3, ödüllü 1, native 3), test modu kapalı, gerçek banner doluyor, tanılama çalışıyor. <span class="tag tok">tamam</span></li>
+      <li><b>AdSense:</b> ödeme hesabı bağlı (AdSense – Türkiye) <span class="tag tok">tamam</span>; ödeme eşiği 100 $ — iframe oturumdan okunamıyor.</li>
+      <li><b>Eksik:</b> mağaza bağlantısı (yayın sonrası), mediation (AppLovin/Pangle hesabı yok — şimdilik gerekmiyor).</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

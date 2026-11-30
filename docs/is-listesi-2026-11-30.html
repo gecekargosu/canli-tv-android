@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UMAY 10.18 — Bugün Yapılanlar ve Yeni İş Listesi</title>
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --line:#232b36; --txt:#e6edf3; --dim:#9aa7b4;
+    --ok:#3fb950; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; --orange:#ff7a18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:24px;margin:0 0 4px}
+  h2{font-size:19px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  h2 .n{background:var(--accent);color:#04101f;border-radius:6px;font-size:13px;padding:2px 8px;font-weight:700}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:8px 0 4px}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:12px;background:#0f141b}
+  .kpi .v{font-size:20px;font-weight:700}
+  .kpi .l{font-size:12px;color:var(--dim);margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  ul{margin:6px 0 0;padding-left:20px}
+  li{margin:4px 0}
+  .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap}
+  .t-ok{background:rgba(63,185,80,.15);color:var(--ok);border:1px solid rgba(63,185,80,.35)}
+  .t-warn{background:rgba(210,153,34,.15);color:var(--warn);border:1px solid rgba(210,153,34,.35)}
+  .t-bad{background:rgba(248,81,73,.15);color:var(--bad);border:1px solid rgba(248,81,73,.35)}
+  .d{color:var(--accent);font-weight:700;white-space:nowrap}
+  .banner{background:linear-gradient(90deg,rgba(63,185,80,.12),rgba(63,185,80,0));
+          border-left:3px solid var(--ok);padding:12px 14px;border-radius:8px;margin:12px 0 0;font-size:14px}
+  .muted{color:var(--dim);font-size:12.5px}
+  code{background:#0b0f14;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12.5px}
+  .p0 td:first-child{color:var(--orange);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>UMAY Multi TV — 10.18 · Bugün Yapılanlar ve Yeni İş Listesi</h1>
+  <div class="sub">30 Kasım 2026 · Sürüm <code>10.18 (127)</code> · Telefonda kurulu ve doğrulandı · 31 doküman tarandı</div>
+
+  <!-- 1 -->
+  <div class="card">
+    <h2><span class="n">1</span> Bugün ne yaptım (hepsi kanıtlı)</h2>
+    <div class="grid">
+      <div class="kpi"><div class="v">11</div><div class="l">AdMob reklam birimi (7 → 11)</div></div>
+      <div class="kpi"><div class="v">4</div><div class="l">yeni birim açıldı</div></div>
+      <div class="kpi"><div class="v">50</div><div class="l">olaylık reklam günlüğü</div></div>
+      <div class="kpi"><div class="v">TEMIZ</div><div class="l">denetim · 10.18</div></div>
+    </div>
+    <table>
+      <tr><th>İş</th><th>Durum</th><th>Kanıt</th></tr>
+      <tr><td>Radyo sekmesine ayrı banner</td><td><span class="tag t-ok">cihazda</span></td>
+        <td><code>13:27:40 banner doldu · …/4700844983</code></td></tr>
+      <tr><td>3 yedek birim (banner/geçiş/native)</td><td><span class="tag t-ok">kodda</span></td>
+        <td>Tanılama: <code>banner: 3 · radyo: 2 · geçiş: 3 · ödüllü: 1 · native: 3</code></td></tr>
+      <tr><td>Reklam tanılama ekranı</td><td><span class="tag t-ok">cihazda</span></td>
+        <td>Ayarlar → 🔧 Reklam tanılama (birimler + son 50 olay + Kopyala)</td></tr>
+      <tr><td>Native kart ×2</td><td><span class="tag t-ok">kodda</span></td>
+        <td>8. ve 20. kanal · <code>MAX_SLOTS = 2</code></td></tr>
+      <tr><td>Ödüllü reklam görünürlüğü</td><td><span class="tag t-ok">vardı</span></td>
+        <td>🎁 üst bar + turuncu şerit + radyoda “🎁 15 dk”</td></tr>
+      <tr><td>Yapmayacaklarımız</td><td><span class="tag t-bad">kapalı</span></td>
+        <td>açılış reklamı · video üstü banner · yüksek eCPM tabanı</td></tr>
+    </table>
+  </div>
+
+  <!-- 2 -->
+  <div class="card">
+    <h2><span class="n">2</span> Panel doğrulamaları (bugün)</h2>
+    <table>
+      <tr><th>Ne</th><th>Sonuç</th><th>Not</th></tr>
+      <tr><td>AdSense bağlantısı</td><td><span class="tag t-ok">bağlı</span></td>
+        <td>AdMob ödeme hesabı = <b>AdSense (Türkiye)</b>. Ekstra işlem gerekmiyor.</td></tr>
+      <tr><td>10.16 (125) inceleme</td><td><span class="tag t-ok">bitti</span></td>
+        <td>Kapalı test kanalı “Etkin · son sürüm 125” → 10.18 yüklenebilir.</td></tr>
+      <tr><td>Android vitals</td><td><span class="tag t-warn">veri yok</span></td>
+        <td>Kilitlenme/ANR/GEKS/AEKS: “Veri kullanılamıyor” (eşik altı).</td></tr>
+      <tr><td>AdMob değişiklik geçmişi</td><td><span class="tag t-ok">10 kayıt</span></td>
+        <td>23 Kas: uygulama + 3 birim; 14:31–14:32: 6 hassas kategori engeli.</td></tr>
+      <tr><td>Ön lansman raporu</td><td><span class="tag t-warn">yok</span></td>
+        <td>URL developer ana sayfasına düşüyor; rapor üretilmemiş.</td></tr>
+      <tr><td>AdSense ödeme eşiği</td><td><span class="tag t-bad">okunamadı</span></td>
+        <td>Tutar <code>payments.google.com</code> iframe’inde; oturumdan okunmuyor.</td></tr>
+    </table>
+  </div>
+
+  <!-- 3 -->
+  <div class="card">
+    <h2><span class="n">3</span> Yeni iş listesi — önem sırası</h2>
+    <table class="p0">
+      <tr><th>#</th><th>İş</th><th>Kim</th><th>Ne zaman</th></tr>
+      <tr><td>1</td><td>10.18 AAB → kapalı teste yükle</td><td>Ben + sen</td><td class="d">bugün/yarın</td></tr>
+      <tr><td>2</td><td>AdMob test cihazı ekle (geçersiz trafik riski)</td><td>Sen</td><td class="d">bugün</td></tr>
+      <tr><td>3</td><td>UMP “İzin vermeyin” → diğer tüm bölgeler</td><td>Sen</td><td class="d">bugün</td></tr>
+      <tr><td>4</td><td>12 testerı 11 Aralık’a kadar sabit tut</td><td>Sen</td><td class="d">1–10 Ara</td></tr>
+      <tr><td>5</td><td>“Üretime başvur”</td><td>Sen</td><td class="d">11–12 Ara</td></tr>
+      <tr><td>6</td><td>Üretim sonrası AdMob → Mağaza ekle</td><td>Sen</td><td class="d">yayın +1 gün</td></tr>
+      <tr><td>7</td><td>Haftalık reklam raporu kaydet</td><td>Sen</td><td class="d">her pazartesi</td></tr>
+    </table>
+    <ul>
+      <li><b>P1 (yayın sonrası):</b> radyo 25 istasyon testi · 303 çeviri anahtarı · kaynak sağlık taraması + yedekler · tablet/yatay · In-App Review + Analytics · /indir sayfası.</li>
+      <li><b>P2 (gelir):</b> gerçek mediation (AppLovin/Pangle) · Play abonelik ürünü · birim bazında eBGBM temizliği · ABD eyalet mesajı.</li>
+      <li><b>P3 (ürün/borç):</b> EPG · widget/Cast/TV · kendi M3U · çocuk modu · PROJECT_STATE + CI + JUnit · TalkBack.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span> Kısa cevap: program tamam mı?</h2>
+    <div class="banner">
+      <b>Kod tarafı hazır.</b> Eksik olan üç şey kod değil: <b>Play üretim yayını</b> (11–12 Aralık),
+      <b>AdMob mağaza bağlantısı</b> (yayından 2–3 gün sonra) ve <b>telif/hukuk</b>.
+      Kalan teknik borç: çeviri kapsamı, kaynak sağlık taraması, tablet/yatay, test altyapısı — hiçbiri yayını engellemiyor.
+    </div>
+    <p class="muted" style="margin-top:12px">
+      Sonraki oturum planı: statik denetim → yaşam döngüsü → ağ senaryoları → reklam fallback →
+      bellek/pil → erişilebilirlik. Her bulgu için tekrar adımı + dosya/satır yazılacak.
+    </p>
+    <p class="muted">
+      Kayıt dosyası: <code>docs/TUM-ISLER-VE-YENI-LISTE-2026-11-30.md</code>
+    </p>
+  </div>
+
+</div>
+</body>
+</html>

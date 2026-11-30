@@ -21,7 +21,7 @@ Karakter sınırları: ad 30, kısa açıklama 80, tam açıklama 4000.
 | Paket adı | `com.cengiz.canlitv` (AAB'den gelir, değiştirilemez) |
 | Varsayılan dil | Türkçe |
 | Kategori | Eğlence |
-| Etiketler | canlı tv, tv, radyo, haber, spor |
+| Etiketler | Canlı televizyon, TV, Radyo, Video akışı, Spor — **Console'da seçildi ve kaydedildi (30.11.2026)** |
 | Geliştirici adı | YABANARISI |
 | E-posta | cengizkilic1980@gmail.com |
 | Gizlilik politikası | https://umay-multi-tv-gq3zer.freebuff.site/gizlilik-politikasi |
@@ -114,10 +114,25 @@ Geri bildirim: cengizkilic1980@gmail.com
 Aramada indekslenen alanlar: **başlık (30)**, **kısa açıklama (80)**, **uzun açıklama (4.000)**,
 **5 etiket** (sabit listeden seçilir, kendi kelimeni yazamazsın) ve **yerelleştirilmiş kayıtlar**.
 
-### Etiketler (Console → Mağaza varlığı → Mağaza ayarları → Kategori ve etiketler)
-En fazla 5 etiket; Console'un kendi listesinden seçilir. Uygun olanları işaretle:
-`Live TV` · `Television` · `Radio` · `Streaming` · `News` (listede yoksa en yakın karşılığı).
-Alakasız popüler etiket seçmek ceza/az görünme riskidir.
+### Etiketler — Console'da YAPILDI (30.11.2026)
+Console → Mağaza varlığı → Mağaza ayarları → **Uygulama kategorisi → Etiketleri yönet**.
+Etiketler **serbest metin değil**, Google'ın hazır listesinden işaretlenir (listede 171 etiket var,
+arayüz Türkçe). Ölçülen durum: **hiç etiket seçili değildi (0/5)**. Seçilip kaydedilenler:
+
+| # | Etiket | İlgili kategori | Neden |
+|---|---|---|---|
+| 1 | **Canlı televizyon** | Eğlence, TV | "canlı tv" aramasının birebir karşılığı |
+| 2 | **TV** | Eğlence, TV | "tv" aramasının birebir karşılığı |
+| 3 | **Radyo** | — | 31 radyo istasyonu var |
+| 4 | **Video akışı** | — | yayın izleme işlevi |
+| 5 | **Spor** | Spor | spor kanalları listesi |
+
+Seçilmeyenler ve nedeni: **TV rehberi** (EPG yok, yanıltıcı olur), **Haberler ve dergiler**
+(mağaza formunda "haber uygulaması mı?" sorusuna "hayır" deniyor), **Film**/**Dizi**
+(listede film/dizi içeriği yok — keyword stuffing).
+
+Console'da doğrulama: aynı sayfada "Etiketler" satırı artık
+`Canlı televizyon, Radyo, Spor, TV, Video akışı` yazıyor.
 
 ### 8 dilde başlık + kısa açıklama (kopyala)
 
@@ -162,6 +177,26 @@ kayıtlar. Kaynak: Google Play "Get discovered on Google Play search",
   (sektör gözlemi; Google ağırlıkları açıklamıyor).
 - **Mağaza kaydı deneyleri:** Console → Mağaza varlığı → Mağaza kaydı deneyleri ile
   başlık/kısa açıklama A/B test edilir; en az 7 gün çalıştırılmalı.
+
+## 3c. İkon — rakip analizi ve yeni tasarım (30 Kasım 2026)
+
+Play'de **"canlı tv"** aramasının Türkiye sonuçlarındaki ilk 10 uygulamanın ikonları
+tek tek incelendi (ekran görüntüsü: `docs/play/arama-canli-tv-2026-11-30.png`).
+
+**Ortak noktalar**
+1. **10 ikonun 7'si koyu zemin** (siyah/lacivert). Açık zeminli olan 2–3 tanesi sıyrılıyor.
+2. **Tek vurgu rengi**: kırmızı (2), sarı (2), turuncu (2), cyan/yeşil (2). Gradyan ve fotoğraf yok.
+3. **Kelimeden ibaret marka**: "TV", "NOW", "AZ", "LMX", "TV+" — ikonun yarısı yazı.
+   Küçük boyutta (48 px) okunabilen tek şey bu.
+4. **İki sembol tekrar ediyor**: antenli TV silüeti (4 ikon) ve **play üçgeni** (3 ikon).
+5. Detay yok: en fazla 2–3 şekil. Bizim eski ikonumuz kalabalık kaldığı için geride kalıyor.
+
+**Yeni tasarım** (uygulamaya **konmadı**, yalnız tasarlandı):
+`docs/play/ikon-yeni-1024.png` (1024×1024) ve Play için `docs/play/ikon-yeni-512.png`.
+Lacivert→siyah zemin, neon turuncu (#FF7A18, uygulamanın mevcut marka rengi) antenli TV,
+içinde play üçgeni + 2×2 kanal ızgarası (çoklu ekran farkımız). 48 px'te de okunuyor.
+Yayına almak istersen: `ikon-yeni-512.png` → Console → Mağaza kaydı → Uygulama ikonu.
+Uygulama içi `res/mipmap` ikonları ayrıca üretilmeli (adaptive icon + legacy).
 
 ## 4. Görseller
 
