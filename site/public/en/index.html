@@ -20,6 +20,8 @@
       <a href="#features">Features</a>
       <a href="#screens">Screenshots</a>
       <a href="#sports">Sports</a>
+      <a href="#radio">Radio</a>
+      <a href="#video">Video</a>
       <a href="#install">Install</a>
       <a href="#faq">FAQ</a>
       <a href="/" style="color:#fff;font-weight:700">TR</a>
@@ -31,7 +33,7 @@
 <div class="hero">
   <div class="wrap">
     <div>
-      <span class="pill">● v10.22 · Android 8.0+ · 4 MB</span>
+      <span class="pill">● v10.23 · Android 8.0+ · 4 MB</span>
       <h1>Live TV, radio and<br><span>4 channels on one screen</span></h1>
       <p class="lead">
         120 Turkish channels, 31 radio stations and lists for 55 countries in one app.
@@ -45,9 +47,26 @@
       <p class="small">The Play Store release will go live once developer verification completes.
         Until then the APK installs straight from this page.</p>
     </div>
-    <div class="shot-hero">
+    <div class="phones">
       <div class="glow"></div>
-      <img src="/ekran/liste.jpg" alt="UMAY Multi TV channel list screen" width="640" height="1186">
+      <div class="phone big">
+        <div class="scr">
+          <img class="shot" src="/ekran/liste.jpg" alt="UMAY Multi TV channel list screen">
+        </div>
+      </div>
+      <div class="phone tilt">
+        <div class="scr">
+          <div class="pstat"><span>2:28 PM</span><span>▮▮ ▮ 38%</span></div>
+          <div class="phead"><span class="dot"></span> Multi-view · 3 channels</div>
+          <div class="mv">
+            <div class="mvp"><div class="pitch"></div><span class="score">1 - 0</span><span class="live">LIVE</span><span class="tag">TRT 1 · Match</span></div>
+            <div class="mvp"><div class="kitchen"></div><span class="live">LIVE</span><span class="tag">TV8 · MasterChef</span></div>
+            <div class="mvp"><div class="newsdesk"></div><div class="lower3rd">BREAKING · 7 PM BULLETIN</div><span class="live">LIVE</span><span class="tag" style="bottom:auto;top:16px">TRT Haber</span></div>
+          </div>
+          <div class="mvfoot"><i class="on">TRT 1 🔊</i><i class="on">TV8 🔇</i><i class="on">TRT Haber 🔇</i></div>
+          <div style="padding:7px 10px;font-size:8.5px;color:#7c8ba1">Separate volume per pane · save as a set</div>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -61,6 +80,30 @@
     <div class="stat"><b>8</b><span>Interface languages</span></div>
   </div>
 </div>
+
+<section id="countries">
+  <div class="wrap">
+    <h2>Pick a country, the list is ready</h2>
+    <p class="sub">The Turkish list ships inside the app and opens without internet. Choose another
+      country and its channels download once, then stay on your device — no re-download every launch.</p>
+    <div class="countries">
+      <span class="cc"><span class="fl">🇹🇷</span> Türkiye <b>120 channels</b></span>
+      <span class="cc"><span class="fl">🇺🇸</span> USA <b>263</b></span>
+      <span class="cc"><span class="fl">🇩🇪</span> Germany <b>113</b></span>
+      <span class="cc"><span class="fl">🇷🇺</span> Russia <b>112</b></span>
+      <span class="cc"><span class="fl">🇬🇧</span> UK</span>
+      <span class="cc"><span class="fl">🇫🇷</span> France</span>
+      <span class="cc"><span class="fl">🇮🇹</span> Italy</span>
+      <span class="cc"><span class="fl">🇪🇸</span> Spain</span>
+      <span class="cc"><span class="fl">🇸🇦</span> Saudi Arabia</span>
+      <span class="cc"><span class="fl">🇦🇪</span> UAE</span>
+      <span class="cc"><span class="fl">🇮🇳</span> India</span>
+      <span class="cc"><span class="fl">🇧🇷</span> Brazil</span>
+      <span class="cc"><span class="fl">🇵🇸</span> Palestine <b>13</b></span>
+      <span class="cc"><span class="fl">＋</span> All 55 countries</span>
+    </div>
+  </div>
+</section>
 
 <section id="features">
   <div class="wrap">
@@ -99,25 +142,26 @@
 <div class="spot">
   <section>
     <div class="wrap">
-      <div class="mock" role="img" aria-label="Four-pane view (illustrative)">
-        <div class="mock-bar"><span class="live"></span>4 panes · live</div>
-        <div class="panes">
-          <div class="pane p1"><b>TRT Spor</b></div>
-          <div class="pane p2"><b>TRT Haber</b></div>
-          <div class="pane p3"><b>TRT Müzik</b></div>
-          <div class="pane p4"><b>Radio</b></div>
+      <div class="mock" role="img" aria-label="Three-channel multi-view (illustrative)">
+        <div class="mock-bar"><span class="live"></span>Multi-view · 3 channels</div>
+        <div class="mv" style="gap:10px">
+          <div class="mvp" style="border-radius:12px"><div class="pitch"></div><span class="score" style="font-size:11px;padding:2px 8px">1 - 0</span><span class="live" style="font-size:9px">LIVE</span><span class="tag" style="font-size:11px;padding:2px 8px">TRT 1 · Match</span></div>
+          <div class="mvp" style="border-radius:12px"><div class="kitchen"></div><span class="live" style="font-size:9px">LIVE</span><span class="tag" style="font-size:11px;padding:2px 8px">TV8 · MasterChef</span></div>
+          <div class="mvp" style="border-radius:12px"><div class="newsdesk"></div><div class="lower3rd" style="font-size:10px;padding:0 10px">BREAKING · EVENING BULLETIN</div><span class="live" style="font-size:9px">LIVE</span><span class="tag" style="bottom:auto;top:26px;font-size:11px;padding:2px 8px">TRT Haber</span></div>
         </div>
+        <div class="mvfoot"><i class="on">TRT 1 🔊</i><i class="on">TV8 🔇</i><i class="on">TRT Haber 🔇</i></div>
         <div class="mock-foot">Separate volume per pane · save as a set</div>
       </div>
       <div>
-        <h2>Four channels, four volumes</h2>
-        <p class="sub">Sports + news + music at the same time. Every pane is 16:9 and centred;
-          mute the one you do not need and save the layout.</p>
+        <h2>A match, a cooking show, the news — at once</h2>
+        <p class="sub">The match on top, a cooking show in the middle, the news at the bottom: all three
+          play on one screen. Every pane is 16:9 and centred; mute the one you do not need and save
+          the layout.</p>
         <ul class="check">
           <li>2, 3 or 4 panes — depending on your device</li>
-          <li>Volume button per pane</li>
-          <li>Saved sets, e.g. “Sports + News”</li>
-          <li>Searchable channel picker</li>
+          <li>Volume button per pane (mute one, keep the other loud)</li>
+          <li>Saved sets, e.g. “Match + News”, restored in one tap</li>
+          <li>Searchable channel picker; enlarge any pane</li>
         </ul>
       </div>
     </div>
@@ -137,6 +181,41 @@
     </div>
   </div>
 </section>
+
+<div class="spot" id="radio">
+  <section>
+    <div class="wrap">
+      <div>
+        <h2>Radio: plays with the screen off</h2>
+        <p class="sub">31 Turkish stations in one list. You do not need to open the app to change
+          station: pause, resume or switch from the notification. Lock the phone, put it in your pocket,
+          the audio keeps going.</p>
+        <ul class="check">
+          <li>Controls on the lock screen and in the notification</li>
+          <li>Radio and TV in one app, separate lists</li>
+          <li>Watch a rewarded ad for 15 minutes without interstitials</li>
+          <li>Sleep timer: stops after 15–120 minutes</li>
+        </ul>
+      </div>
+      <div class="mock" role="img" aria-label="Radio screen (illustrative)">
+        <div class="mock-bar"><span class="chip">📻 Radio</span><span>31 stations</span></div>
+        <div class="radio-now">
+          <div><b>TRT Radyo 1</b><small>live · 128 kbps</small></div>
+          <div class="eq"><i style="height:40%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:55%"></i><i style="height:80%"></i></div>
+        </div>
+        <div class="rows">
+          <div class="crow"><span class="num">1</span> TRT Radyo 1 <span class="play">▶</span></div>
+          <div class="crow"><span class="num">2</span> TRT FM <span class="play">▶</span></div>
+          <div class="crow"><span class="num">3</span> Power FM <span class="play">▶</span></div>
+          <div class="crow"><span class="num">4</span> Kral FM <span class="play">▶</span></div>
+          <div class="crow"><span class="num">5</span> Süper FM <span class="play">▶</span></div>
+          <div class="crow"><span class="num">6</span> TRT Nağme <span class="play">▶</span></div>
+        </div>
+        <div class="mock-foot">Keeps playing with the screen locked · controlled from the notification</div>
+      </div>
+    </div>
+  </section>
+</div>
 
 <div class="spot" id="sports">
   <section>
@@ -168,6 +247,33 @@
     </div>
   </section>
 </div>
+
+<section id="video">
+  <div class="wrap">
+    <h2>Demo video</h2>
+    <p class="sub">Recorded on a real device with the current build. Sound will be added later;
+      for now it plays silent.</p>
+    <div class="video-wrap">
+      <div class="vphone">
+        <video src="/video/tanitim.mp4" poster="/ekran/video-poster.jpg" controls playsinline preload="metadata"></video>
+      </div>
+      <div>
+        <h3 style="margin:0 0 4px;font-size:19px">What is in the video</h3>
+        <ul class="vlist">
+          <li><span class="t">0:00</span><p><b>Channel list.</b> 120 Turkish channels in one list; search, favourites, hiding and opening a channel by number.</p></li>
+          <li><span class="t">0:12</span><p><b>Channel by number.</b> Type <b>6</b>, tap <b>Go</b> → TRT 1. The remote habit works exactly as before.</p></li>
+          <li><span class="t">0:18</span><p><b>Player.</b> Full-screen 16:9 playback; quality, volume and back on the top bar.</p></li>
+          <li><span class="t">0:34</span><p><b>Multi-view (recorded on a tablet).</b> Three channels at once; separate volume per pane, layout saved as a set.</p></li>
+          <li><span class="t">0:48</span><p><b>Country picker.</b> Türkiye is built in; other lists download once and stay on the device.</p></li>
+          <li><span class="t">0:58</span><p><b>Radio.</b> 31 stations with a now-playing card and one-tap switching; keeps playing with the screen locked.</p></li>
+          <li><span class="t">1:12</span><p><b>Settings.</b> Quality, daily data limit, language and the error log.</p></li>
+        </ul>
+        <p class="small" style="margin-top:16px">Real device footage; channel content belongs to the broadcasters
+          and only shows how the app works.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="install">
   <div class="wrap">
@@ -215,6 +321,17 @@
       <a class="btn" href="/indir">⬇ Download UMAY Multi TV APK</a>
     </div>
   </section>
+</div>
+
+<div class="brandband">
+  <div class="wrap">
+    <div class="ttl">Projects we build</div>
+    <div class="logos">
+      <div class="plogo"><span class="mk">Z</span><div>Turuncu Zebra<small>digital studio</small></div></div>
+      <div class="plogo"><span class="mk">N</span><div>NGD<small>software &amp; consulting</small></div></div>
+      <div class="plogo"><span class="mk">U</span><div>UMAY Multi TV<small>live tv + radio</small></div></div>
+    </div>
+  </div>
 </div>
 
 <footer>

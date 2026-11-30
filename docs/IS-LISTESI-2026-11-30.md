@@ -239,3 +239,17 @@ Not: Play Store'da "hangi kulvarda ne kadar indirme var" araştırması bu madde
   üretiliyor. Kodda yerleri hazır; kimlik yapıştırılınca aktif oluyor.
 - **Play kaydını ben yapamam** — 25 $, kimlik/telefon doğrulaması ve senin Google
   hesabın gerekiyor.
+
+---
+
+## 0.2 — v10.23 turu (30 Kasım 2026, akşam)
+
+| # | İş | Durum | Kanıt |
+|---|---|---|---|
+| N-27 | **Çerçevesiz yeni ikon** | ✅ | `_build/ikon-uret2.py` sıfırdan çiziyor: eski ikondaki beyaz/dış kutu ve TV'nin iç siyah paneli kaldırıldı, TV tuvalin ~%88'ini kaplıyor (anten + 3 ekran + hoparlör ızgarası + ses düğmesi + sinyal yayları, yazı yok). Çıktılar: `docs/play/ikon-v2-1024.png`, `ikon-v2-512.png`, `ikon-v2-seffaf-1024.png`; masaüstüne `umay-ikon-1024.png`, `umay-ikon-512.png`, `umay-ikon-seffaf-1024.png` kopyalandı. `res/mipmap-*/ic_launcher.png`, `res/drawable-*/ic_launcher_foreground.png` (%74 güvenli alan), `colors.xml` #0E1728, site `ekran/ikon-{512,192,64}.png` aynı scriptten |
+| N-28 | **10.23 derleme + iki cihaz** | ✅ | versionCode **132** / versionName **10.23**, APK 4.490.578 bayt, imza `f3996c67…` (aynı keystore). `adb install -r` → telefon (2506BPN68G / Z5R87DU8V4LBSOVG) ve tablet (25040RP0AG / can7irbyrcztp7pb): **Success**, `versionName=10.23`, MainActivity önde, `logcat -b crash` boş, FATAL EXCEPTION **0** |
+| N-29 | **Site: çoklu ekran + radyo + ülke + iki telefon** | ✅ | Hero'da iki telefon: solda gerçek liste, sağda **çoklu ekran** (üstte TRT 1 maç "FB 1-0", ortada TV8 MasterChef, altta TRT Haber son dakika). Yeni bölümler: radyo (çalan yayın + animasyonlu ekolayzer + istasyon listesi), ülke şeridi (TR 120 / ABD 263 / DE 113 / RU 112 / Filistin 13 + 55 ülke), video bölümü, turuncu **projeler bandı** (Turuncu Zebra · NGD · UMAY Multi TV). Hareket: canlı noktası nabzı, ekolayzer, hover |
+| N-30 | **Tanıtım videosu (gerçek cihaz kaydı)** | ✅ | `adb screenrecord` ile telefon (720×1560) ve tablet (1280×800) kaydı; ffmpeg ile kesme + xfade geçişler + sessiz AAC. **82 sn**, 5,3 MB: liste → numarayla kanal (Kanal 6 → TRT 1) → oynatıcı → çoklu ekran (tablet) → ülke seçimi → radyo → ayarlar. Site: `/video/tanitim.mp4`, afiş `/ekran/video-poster.jpg`; telefon çerçevesi içinde oynuyor, yanında **Türkçe açıklama listesi** (zaman damgalı). Videoda yazı yok |
+| N-31 | **Çoklu ekran sağlık kontrolü** | ✅/not | Tablette 3 pencere aynı anda oynuyor ve ekran kaydında görünüyor. Telefonda da 3 ayrı video çözücü 25 fps çiziyor (`MediaCodec` logu mId 2/4/6), ancak **telefonun ekran kaydı 2 pencereyi siyah** veriyor (MIUI video katmanını yakalamıyor) → video bu yüzden tablette çekildi. Uygulama hatası yok |
+| N-32 | **10.23 yayını** | ⏳ | `releases/v10.23/` (APK + AAB + notlar), GitHub `v10.23` release, site `/indir` bağlantısı ve sürüm yazısı güncellendi |
+| N-33 | **Kalanlar** | ⏳ | (1) Play mağaza ikonu 512 yüklemesi — dosya hazır, Console'a kullanıcı yüklüyor · (2) mağaza ekran görüntüleri 10.23'ten yenilenecek · (3) 302 çeviri + Arapça RTL · (4) UMP AEA · (5) ölü kanal taraması cron · (6) üretim erişimi sonrası AAB yükleme |
