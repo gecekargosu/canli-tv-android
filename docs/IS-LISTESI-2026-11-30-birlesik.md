@@ -29,6 +29,20 @@ tablet `can7irbyrcztp7pb`.
 | A-18 | Telefon + tablet kurulum | **✓ (10.29)** | İki cihaza da `adb install -r` → Success |
 | A-19 | Play Store güncelleme | **Onay bekliyor** | Logo: `docs/play/ikon-final-1024.png` (512: `docs/play/ikon-final-512.png`) |
 
+## A2) Aynı gün ikinci tur — kapananlar
+
+| # | Madde | Durum | Kanıt |
+|---|-------|-------|-------|
+| B-1 | PiP iç görüntü | **Kısmen** | `VideoSurfaceView` (TextureView) + FILL/FIT, otomatik PiP girişi kapatıldı. Normal oynatmada görüntü tam (`p10`). PiP yüzen pencerede görüntü bu MIUI'de **hâlâ siyah**: kodek 50 fps kare üretiyor (Render:250/5 sn), pencere katmanı çizmiyor. SurfaceView ve TextureView ikisi de aynı → ROM kaynaklı |
+| A-7b | Tablet reklamları | **✓** | Tablette reklamlar zaten açıkmış; oynatıcıda gerçek banner görüldü (IPTV / Vodafone) |
+| A-1b | Tablet 4→2→1 ölçü | **✓** | 4 pencere → 1□: tek pencere tam ekran (`_tmp/u24-s.jpg`), 2□ de doğru (`t08`) |
+| A-10b | ABD kanal açılışı | **✓** | ABD listesi (Outdoor, 30A Golf…) → "30A Darcizzle Offshore" 5,3 sn'de 720p, ilk kare 10 sn |
+| A-14b | ATV / TV8 açılış | **✓ / bulgu** | ATV **1,8 sn**'de açıldı. **TV8 listede gizli**: tekrarlayan kopmalardan sonra uygulama onu "Gizli" sekmesine taşımış; kullanıcı listede göremiyor. Gizli sekmede uzun bas → "Listeye geri ekle" ile dönüyor |
+| A-12b | Uçak modu | **✓** | Yayın açıkken uçak modu: `net · bağlantı koptu` → kapatınca `net · bağlantı geri geldi`, yayın kendiliğinden döndü (`_tmp/net02-dondu-s.jpg`) |
+| A-6b | Dil/ülke son durum | **✓** | Telefon TR arayüz + Türkiye listesine döndürüldü |
+| A-17b | GitHub | **✓** | `7a86554` push edildi → github.com/gecekargosu/canli-tv-android |
+| A-18b | Kurulum | **✓** | 10.29 (138) telefona ve tablete kuruldu |
+
 ## B) Açık maddeler (öncelik sırası)
 
 1. **PiP siyah görüntü (P-A13).** `PlayerActivity.video` bir `PlayerView` (SurfaceView).
