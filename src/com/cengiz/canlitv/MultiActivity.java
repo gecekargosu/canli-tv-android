@@ -3,6 +3,7 @@ package com.cengiz.canlitv;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -40,6 +41,8 @@ public class MultiActivity extends android.app.Activity {
     private final boolean[] audible = {true, false, false, false};
     private int paneCount = 3;
     private boolean tablet = false;
+    /** Pencere sayısı düğmeleri (1..4) — dikeyde 4 gizlenir. */
+    private final TextView[] paneBtns = new TextView[5];
     private boolean tracking = false;
     private long openedAt = 0;
     private LinearLayout panelRef;
@@ -155,6 +158,7 @@ public class MultiActivity extends android.app.Activity {
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { setPaneCount(n); }
             });
+            paneBtns[i] = b;
             panel.addView(b);
         }
 
@@ -207,6 +211,9 @@ public class MultiActivity extends android.app.Activity {
 
         for (int i = 0; i < 4; i++) slots[i].setChannel(idx[i] % list.size());
         applyAudio();
+        // Yatayda 4 pencere sığar; dikeyde en fazla 3.
+        paneCount = Math.max(1, Math.min(maxPanes(), paneCount));
+        if (landscape() && paneCount == 3) paneCount = 4;
         setPaneCount(paneCount);
         watchNetwork();
         ui.postDelayed(watchdog, 6000);
@@ -350,7 +357,44 @@ public class MultiActivity extends android.app.Activity {
         } catch (Throwable ignored) { }
     }
 
+    private boolean landscape() {
+        return getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    /** Yatayda 4 pencere sığar (2x2), dikeyde 3 (2x2 + ses paneli). */
+    private int maxPanes() {
+        return landscape() ? 4 : 3;
+    }
+
+    /** Dikeyde 4. düğmeyi gizle, seçili sayıyı işaretle. */
+    private void refreshPaneButtons() {
+        boolean land = landscape();
+        if (paneBtns[4] != null) paneBtns[4].setVisibility(land ? View.VISIBLE : View.GONE);
+        for (int i = 1; i <= 4; i++) {
+            TextView b = paneBtns[i];
+            if (b == null) continue;
+            boolean on = (i == paneCount);
+            b.setTextColor(on ? Color.parseColor("#180C02") : TEXT);
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(on ? ACCENT : 0x22FFFFFF);
+            g.setCornerRadius(dp(10));
+            b.setBackground(g);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        tablet = cfg.smallestScreenWidthDp >= 600;
+        int want = paneCount;
+        if (cfg.orientation == Configuration.ORIENTATION_LANDSCAPE && paneCount == 3) want = 4;
+        if (cfg.orientation == Configuration.ORIENTATION_PORTRAIT && paneCount > 3) want = 3;
+        setPaneCount(Math.max(1, Math.min(4, want)));
+    }
+
     private void setPaneCount(int n) {
+        n = Math.max(1, Math.min(maxPanes(), n));
         paneCount = n;
         for (int i = 0; i < 4; i++) {
             ViewGroup par = (ViewGroup) slots[i].getParent();
@@ -375,100 +419,26 @@ public class MultiActivity extends android.app.Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             col.addView(r2, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        } else if (n == 3 && tablet) {
-            // TABLET 3 EKRAN: dikey 3 tam genişlik şerit yerine 2x2 ızgara.
-            // Her pencere 16:9'a yakın kalır; boş kalan hücre ses kontrol paneline ayrılır.
-            LinearLayout r1 = new LinearLayout(this);
-            r1.setOrientation(LinearLayout.HORIZONTAL);
-            r1.addView(slots[0], new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            r1.addView(slots[1], new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            LinearLayout r2 = new LinearLayout(this);
-            r2.setOrientation(LinearLayout.HORIZONTAL);
-            r2.addView(slots[2], new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            r2.addView(buildTabletPanel(), new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            col.addView(r1, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-            col.addView(r2, new LinearLayout.LayoutParams(
+        } else if (landscape()) {
+            // YATAY 1-3 EKRAN: yan yana, her biri tam yükseklik (2/3 ekran genişliğinde
+            // alt alta dizmek dikeyde boşluk bırakıyordu).
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < n; i++) {
+                row.addView(slots[i], new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            }
+            col.addView(row, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         } else {
+            // DİKEY 1-3 EKRAN: tam genişlik, alt alta (tablet dikeyde de aynı).
             for (int i = 0; i < n; i++) {
                 col.addView(slots[i], new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             }
         }
+        refreshPaneButtons();
         saveState();
-    }
-
-    /** Tablet 3 ekran: 2x2 ızgaranın boş hücresi — marka + pencere ses düğmeleri. */
-    private View buildTabletPanel() {
-        LinearLayout p = new LinearLayout(this);
-        p.setOrientation(LinearLayout.VERTICAL);
-        p.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        p.setPadding(dp(12), dp(12), dp(12), dp(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor("#101A29"));
-        bg.setCornerRadius(dp(10));
-        p.setBackground(bg);
-
-        TextView brand = new TextView(this);
-        brand.setText("UMAY MULTI TV");
-        brand.setTextColor(Color.parseColor("#FF8A24"));
-        brand.setTextSize(13);
-        brand.setGravity(Gravity.CENTER);
-        brand.setTypeface(brand.getTypeface(), android.graphics.Typeface.BOLD);
-        p.addView(brand);
-
-        TextView sub = new TextView(this);
-        sub.setText(I18n.t(this, "3 EKRAN · SES KONTROLÜ"));
-        sub.setTextColor(Color.parseColor("#C5CEDA"));
-        sub.setTextSize(10);
-        sub.setGravity(Gravity.CENTER);
-        sub.setPadding(0, dp(2), 0, dp(6));
-        p.addView(sub);
-
-        final TextView[] btns = new TextView[3];
-        for (int i = 0; i < 3; i++) {
-            final int k = i;
-            TextView b = new TextView(this);
-            b.setText(String.format(java.util.Locale.ROOT, I18n.t(this, "%s %d. ekran"),
-                    audible[i] ? "🔊" : "🔇", i + 1));
-            b.setTextColor(Color.WHITE);
-            b.setTextSize(12);
-            b.setGravity(Gravity.CENTER);
-            b.setPadding(dp(8), dp(7), dp(8), dp(7));
-            GradientDrawable bb = new GradientDrawable();
-            bb.setColor(Color.parseColor("#1E2A3D"));
-            bb.setCornerRadius(dp(8));
-            b.setBackground(bb);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(5);
-            b.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    for (int j = 0; j < 3; j++) audible[j] = (j == k);
-                    applyAudio();
-                    saveState();
-                    for (int j = 0; j < 3; j++) {
-                        btns[j].setText(String.format(java.util.Locale.ROOT, I18n.t(MultiActivity.this, "%s %d. ekran"), audible[j] ? "🔊" : "🔇", j + 1));
-                    }
-                }
-            });
-            btns[i] = b;
-            p.addView(b, lp);
-        }
-
-        TextView hint = new TextView(this);
-        hint.setText(I18n.t(this, "Pencereye dokun → kanal seç"));
-        hint.setTextColor(Color.parseColor("#8FA0B5"));
-        hint.setTextSize(10);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(7), 0, 0);
-        p.addView(hint);
-        return p;
     }
 
     private void saveState() {

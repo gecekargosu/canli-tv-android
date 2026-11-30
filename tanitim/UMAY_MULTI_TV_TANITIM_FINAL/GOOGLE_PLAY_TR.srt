@@ -1,0 +1,32 @@
+1
+00:00:00,000 --> 00:00:03,400
+UMAY Multi TV.
+
+2
+00:00:03,600 --> 00:00:11,000
+Canlı TV, 120 kanal tek listede.
+
+3
+00:00:11,200 --> 00:00:18,600
+3 kanal, tek ekran.
+
+4
+00:00:18,800 --> 00:00:28,000
+Yayın ve kayıt.
+
+5
+00:00:28,400 --> 00:00:33,800
+Radyo ve ses ayarları.
+
+6
+00:00:34,000 --> 00:00:39,400
+Dünya radyoları: ABD, Almanya.
+
+7
+00:00:39,600 --> 00:00:46,800
+Kullanımını kişiselleştir.
+
+8
+00:00:47,200 --> 00:00:51,600
+Eğlence, senin kontrolünde.
+

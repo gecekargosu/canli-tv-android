@@ -325,3 +325,32 @@
 @media (max-width:860px){
   .devices{grid-template-columns:1fr}
 }
+
+/* ---------- ana sayfa: gerçek cihaz görüntüleri (v10.25) ---------- */
+.hero .wrap.hero-single{display:block}
+.hero-devices{display:flex; justify-content:center; align-items:center; gap:22px; margin:0 0 40px}
+.hero-devices .phone{width:168px; flex:0 0 auto}
+.hd-tablet{margin:0; flex:0 1 620px; min-width:0}
+.hd-tablet .bezel{
+  border-radius:24px; padding:11px; border:1px solid #24314a;
+  background:linear-gradient(180deg,#121a29,#0a0f19);
+  box-shadow:0 30px 70px rgba(0,0,0,.6), 0 0 0 8px rgba(255,255,255,.02);
+}
+.hd-tablet img{display:block; width:100%; border-radius:14px}
+.hd-tablet figcaption{font-size:12px; color:#8494ab; text-align:center; margin-top:10px}
+.hero-copy{max-width:780px; margin:0 auto; text-align:center}
+.hero-copy .lead{margin:0 auto 24px}
+.hero-copy .cta{justify-content:center}
+.real-dev{margin:0; max-width:330px; justify-self:center}
+.real-dev .bezel{
+  border-radius:30px; padding:9px; border:1px solid #24314a;
+  background:linear-gradient(180deg,#121a29,#0a0f19);
+  box-shadow:0 30px 70px rgba(0,0,0,.55), 0 0 0 8px rgba(255,255,255,.02);
+}
+.real-dev img{display:block; width:100%; border-radius:23px}
+.real-dev figcaption{font-size:12px; color:#8494ab; text-align:center; margin-top:12px}
+@media (max-width:860px){
+  .hero-devices{flex-wrap:wrap; gap:14px}
+  .hero-devices .phone{width:118px}
+  .hd-tablet{order:-1; flex:1 1 100%}
+}

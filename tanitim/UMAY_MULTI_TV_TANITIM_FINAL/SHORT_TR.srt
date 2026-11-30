@@ -1,0 +1,20 @@
+1
+00:00:00,000 --> 00:00:02,600
+UMAY Multi TV. Televizyon ve radyo, tek uygulamada.
+
+2
+00:00:02,700 --> 00:00:05,300
+Canlı TV.
+
+3
+00:00:05,400 --> 00:00:08,000
+3 kanal, tek ekran.
+
+4
+00:00:08,100 --> 00:00:10,700
+Radyo, kayıt, akıllı ayarlar.
+
+5
+00:00:10,800 --> 00:00:13,400
+Kapalı teste katıl.
+

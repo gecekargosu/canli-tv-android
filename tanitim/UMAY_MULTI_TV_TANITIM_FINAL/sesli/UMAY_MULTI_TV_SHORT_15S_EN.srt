@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:02,600
+UMAY Multi TV.
+
+2
+00:00:02,700 --> 00:00:05,300
+Television and radio in a single app.
+
+3
+00:00:05,400 --> 00:00:08,000
+Live TV, three channels on one screen.
+
+4
+00:00:08,100 --> 00:00:10,700
+Radio, recording and smart settings.
+
+5
+00:00:10,800 --> 00:00:13,400
+Join the closed test.
