@@ -114,17 +114,24 @@ public class ChannelRepo {
             "ATV", "TV8", "SHOW TV", "KANAL D"
     };
 
+    /** v10.21: Filistin'de en çok aranan yayınlar listenin başında dursun. */
+    private static final String[] PINNED_PS = {
+            "FİLİSTİN TV", "FILISTIN TV", "FİLİSTİN MUBASHER", "FILISTIN MUBASHER",
+            "FİLİSTİN BUGÜN", "FILISTIN BUGUN", "MA'AN", "MAAN"
+    };
+
     static boolean pinned(String name) {
         if (name == null) return false;
         String n = name.trim().toUpperCase(java.util.Locale.ROOT);
         for (String p : PINNED_TR) if (n.startsWith(p)) return true;
+        for (String p : PINNED_PS) if (n.startsWith(p)) return true;
         return false;
     }
 
     /** Sabit kanalları istenen sırayla listenin başına taşır. */
-    private static void pinTop() {
+    private static void pinTop(String[] pins) {
         List<Channel> front = new ArrayList<Channel>();
-        for (String p : PINNED_TR) {
+        for (String p : pins) {
             for (Channel c : CHANNELS) {
                 if (!front.contains(c) && c.name != null
                         && c.name.trim().toUpperCase(java.util.Locale.ROOT).startsWith(p)) {
@@ -160,8 +167,13 @@ public class ChannelRepo {
             CHANNELS.addAll(CountryRepo.load(ctx, cc));
             // once gercekten acilan kanallar (sunucudan gelen dogrulanmis liste), sonra populerlik sirasi
             if (!Good.apply(ctx, cc, CHANNELS)) Popular.arrange(cc, CHANNELS);
-            if ("tr".equals(cc)) pinTop();
-            appendIntl(ctx, CHANNELS);   // v10.04 (Paket B): gömülü uluslararası başlangıç paketi
+            if ("tr".equals(cc)) pinTop(PINNED_TR);
+            else if ("ps".equals(cc)) pinTop(PINNED_PS);
+            // v10.19: gömülü "uluslararası" 8 kanal artık HİÇBİR ülkenin listesine eklenmez.
+            // Sebep: Türk bayrağı seçiliyken France 24 Español / NASA TV / Red Bull TV gibi
+            // yabancı kanallar listenin sonunda görünüyordu ("kanallar karışık" şikâyeti).
+            // Kural: her ülke listesi yalnız kendi kanallarını gösterir. appendIntl metodu
+            // ileride ayrı bir "Uluslararası" sekmesi için duruyor.
             // #102: kullanicinin kendi ekledigi kanallar listenin en basinda durur
             List<Channel> mine = new ArrayList<Channel>();
             for (String[] r : Prefs.customTv(ctx)) {

@@ -72,9 +72,34 @@ public final class AdManager {
     private static long nextRewardedTry = 0L;
     private static long interstitialBackoff = 30000L;
     private static long rewardedBackoff = 30000L;
+    /** Mediation-lite: sirada denenecek reklam birimi (Ads.*_UNITS listesi). */
+    private static int interstitialUnitIndex = 0;
+    private static int rewardedUnitIndex = 0;
     private static String lastInterstitialError = "";
     private static String lastRewardedError = "";
     private static String lastBannerError = "";
+    /** v10.18: reklam tanilama günlüğü — son 50 olay (hangi birim, hangi hata). */
+    public static final int EVENT_MAX = 50;
+    private static final java.util.ArrayDeque<String> events =
+            new java.util.ArrayDeque<String>();
+
+    /** Tanilama günlüğüne tek satır ekler (en eskisi düşer). */
+    public static synchronized void event(String what) {
+        try {
+            String t = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+                    .format(new java.util.Date());
+            events.addLast(t + "  " + what);
+            while (events.size() > EVENT_MAX) events.removeFirst();
+        } catch (Throwable ignored) { }
+    }
+
+    /** Son olaylar (yeniden eskiye değil, eskiden yeniye). */
+    public static synchronized String recentEvents() {
+        if (events.isEmpty()) return "(bu oturumda henüz reklam olayı yok)";
+        StringBuilder b = new StringBuilder();
+        for (String s : events) b.append(s).append('\n');
+        return b.toString().trim();
+    }
     /** Banner yeniden denemeleri tek elden: ekran arkaya gidince iptal edilebilsin. */
     private static final Handler retryHandler = new Handler(Looper.getMainLooper());
     /** Yaşam döngüsü kancası yalnız bir kez kurulur. */
@@ -285,6 +310,19 @@ public final class AdManager {
      */
     public static void wrap(final Activity activity, View content, final String key,
                             final boolean usage, final boolean withStrip) {
+        wrapInternal(activity, content, key, usage, Ads.BANNER_UNITS);
+    }
+
+    /**
+     * v10.18: radyo sekmesinin kendi alt bari. Banner, radyoya ait birim listesinden
+     * istenir (Ads.RADIO_BANNER_UNITS); serit + veri gosterisi aynen kalir.
+     */
+    public static void wrapRadio(final Activity activity, View content) {
+        wrapInternal(activity, content, null, true, Ads.RADIO_BANNER_UNITS);
+    }
+
+    private static void wrapInternal(final Activity activity, View content, final String key,
+                                     final boolean usage, final String[] units) {
         try {
             LinearLayout holder = new LinearLayout(activity);
             holder.setOrientation(LinearLayout.VERTICAL);
@@ -297,7 +335,7 @@ public final class AdManager {
             // v10.00'a kadar serit, banner dolmadiginda onun YERINE geciyordu; banner dolunca
             // da serit gizleniyordu. Kullanici ayni ekranda bazen serit, bazen banner goruyordu.
             // Artik: serit her zaman en ustte, banner alani her zaman onun ALTINDA ve ayri.
-            View bottom = bottomBar(activity);
+            View bottom = bottomBar(activity, units);
             if (bottom != null) holder.addView(bottom);
             // sistem gezinme cubugu (jest cubugu) banner'in uzerine binmesin:
             // ekranin altina cubuk yuksekligi kadar bosluk birak
@@ -372,6 +410,15 @@ public final class AdManager {
      * Oynatici ekranlari bunu kullanir (serit banner'in USTUNDE ayri durur, v10.00).
      */
     public static View banner(final Activity activity, final boolean withHouse) {
+        return banner(activity, withHouse, Ads.BANNER_UNITS);
+    }
+
+    /**
+     * v10.18: belirli bir birim listesiyle banner. Radyo sekmesi kendi listesini
+     * (Ads.RADIO_BANNER_UNITS) verir; boylece radyo trafigi ayri olculur/ayri havuzdan dolar.
+     */
+    public static View banner(final Activity activity, final boolean withHouse,
+                              final String[] units) {
         // Banner her zaman gosterilir: reklamsiz sure yalnizca video (gecis) reklamini kaldirir.
         if (!Ads.SDK_READY) return null;
         adsOffFlag = Prefs.adsOff(activity);
@@ -393,7 +440,8 @@ public final class AdManager {
             holder.addView(placeholder, new android.widget.FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            final BannerSlot slot = new BannerSlot(activity, holder, placeholder);
+            final BannerSlot slot = new BannerSlot(activity, holder, placeholder,
+                    units == null || units.length == 0 ? Ads.BANNER_UNITS : units);
             synchronized (slots) {
                 for (int i = slots.size() - 1; i >= 0; i--) {
                     Activity a = slots.get(i).activity.get();
@@ -445,6 +493,8 @@ public final class AdManager {
         volatile boolean loaded = false;
         /** Bu yuvada istek uçuyor mu? Aynı yuvaya ikinci istek gitmesin. */
         volatile boolean loading = false;
+        /** Mediation-lite: bu yuvada sirada denenecek banner birimi. */
+        int unitIndex = 0;
         /** Üst üste başarısız deneme sayısı (NO_FILL sayacı). */
         int fails = 0;
         /** v10.04: NO_FILL sonrası alan gizlendi mi? */
@@ -453,10 +503,13 @@ public final class AdManager {
         Runnable retry = null;
         /** Ekran arkada (onPause/onStop) — bu sirada reklam istenmez. */
         boolean paused = false;
-        BannerSlot(Activity a, android.widget.FrameLayout h, View p) {
+        /** v10.18: bu yuvanin birim listesi (radyo kendi listesini kullanir). */
+        final String[] units;
+        BannerSlot(Activity a, android.widget.FrameLayout h, View p, String[] u) {
             activity = new java.lang.ref.WeakReference<Activity>(a);
             holder = h;
             placeholder = p;
+            units = u;
         }
     }
 
@@ -472,6 +525,7 @@ public final class AdManager {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         if (!adsAllowed) return;
         if (slot.paused) return;                    // ekran arkada: istek yok
+        if (playerBannerHidden) return;             // v10.16: oynaticida 5 dk gizli dilim
         if (!Net.online(activity)) {                // internet yok: ag gelince TEK istek
             whenOnline(slot);
             return;
@@ -497,7 +551,7 @@ public final class AdManager {
                 }
             }
             final AdView view = new AdView(activity);
-            view.setAdUnitId(Ads.BANNER);
+            view.setAdUnitId(Ads.unit(slot.units, slot.unitIndex));
             float density = activity.getResources().getDisplayMetrics().density;
             int widthDp = (int) (activity.getResources()
                     .getDisplayMetrics().widthPixels / density);
@@ -514,6 +568,7 @@ public final class AdManager {
                     slot.loaded = true;
                     slot.loading = false;
                     slot.fails = 0;                 // v10.04: doluluk geri geldi
+                    event("banner doldu · " + view.getAdUnitId());
                     showSlot(slot, activity);       // gizlenmiş alan geri açılır
                     slot.placeholder.setVisibility(View.GONE);
                     view.setVisibility(View.VISIBLE);
@@ -528,6 +583,7 @@ public final class AdManager {
                     slot.loading = false;
                     slot.fails++;
                     lastBannerError = reason(error);
+                    event("banner dolmadı · " + view.getAdUnitId() + " · " + lastBannerError);
                     // Ayni hata her ekranda tekrar yazilmasin: 30 dakikada bir kaydet.
                     CrashLog.eventThrottled(activity, "ad", "banner",
                             "banner yuklenemedi: " + reason(error), 30L * 60L * 1000L);
@@ -540,6 +596,17 @@ public final class AdManager {
                     // Ilk denemede yer tutucu kalsin (reklam geliyor olabilir); ikinci
                     // başarısızlıktan sonra alan tamamen gizlenir, doluluk gelince geri acilir.
                     // Sebep: kullanici "banner gitti / bosluk var" goruyordu.
+                    // Mediation-lite: baska birim varsa 15 sn beklemek yerine HEMEN onu dene.
+                    if (slot.units.length > 1) {
+                        int next = (slot.unitIndex + 1) % slot.units.length;
+                        if (next != 0) {                 // tur tamamlanmadi
+                            slot.unitIndex = next;
+                            slot.placeholder.setVisibility(View.VISIBLE);
+                            loadBanner(slot, attempt + 1, 0);
+                            return;
+                        }
+                        slot.unitIndex = 0;              // tum birimler denendi
+                    }
                     if (slot.fails >= 2) {
                         hideSlot(slot);
                     } else {
@@ -734,8 +801,26 @@ public final class AdManager {
         return bottomBar(activity);
     }
 
+    // --- v10.16: oynatici banner dongusu (5 dk gorunur / 5 dk gizli) ---------
+    /** Oynatici ekraninda banner'in GORUNUR kaldigi sure. */
+    public static final long PLAYER_AD_ON_MS = 5L * 60L * 1000L;
+    /** Oynatici ekraninda banner'in GIZLI kaldigi sure (istek de gonderilmez). */
+    public static final long PLAYER_AD_OFF_MS = 5L * 60L * 1000L;
+
+    private static volatile boolean playerBannerHidden = false;
+
+    /** Gizli dilimdeyken bayrak true: yeni banner istegi GONDERILMEZ (bosa istek olmasin). */
+    public static void setPlayerBannerHidden(boolean hidden) { playerBannerHidden = hidden; }
+
+    public static boolean playerBannerHidden() { return playerBannerHidden; }
+
     /** Serit + banner'in tek kurucusu. Reklam yoksa null (yer kaplamaz). */
     public static View bottomBar(final Activity activity) {
+        return bottomBar(activity, Ads.BANNER_UNITS);
+    }
+
+    /** v10.18: radyo sekmesi kendi banner birim listesiyle ayni alt bari kurar. */
+    public static View bottomBar(final Activity activity, final String[] units) {
         if (!Ads.SDK_READY) return null;
         adsOffFlag = Prefs.adsOff(activity);
         if (adsOffFlag) return null;
@@ -746,8 +831,11 @@ public final class AdManager {
             col.setBackgroundColor(Color.parseColor("#060B14"));
             TextView strip = adFreeStrip(activity);
             if (strip != null) col.addView(strip);
-            View ad = banner(activity, false);
-            if (ad != null) col.addView(ad);
+            View ad = banner(activity, false, units);
+            if (ad != null) {
+                ad.setTag("adbanner");   // v10.16: oynatici 5dk/5dk dongusu bu etiketle bulur
+                col.addView(ad);
+            }
             return col;
         } catch (Throwable t) {
             Log.w(TAG, "serit+banner hatasi: " + t);
@@ -981,22 +1069,38 @@ public final class AdManager {
         nextInterstitialTry = now + interstitialBackoff;
         loadingInterstitial = true;
         try {
-            InterstitialAd.load(activity, Ads.INTERSTITIAL, new AdRequest.Builder().build(),
+            InterstitialAd.load(activity, Ads.interstitialUnit(interstitialUnitIndex),
+                    new AdRequest.Builder().build(),
                     new InterstitialAdLoadCallback() {
                         @Override public void onAdLoaded(InterstitialAd ad) {
                             loadingInterstitial = false;
                             interstitial = ad;
                             interstitialBackoff = 30000L;
                             lastInterstitialError = "";
+                            event("geçiş hazır · " + Ads.interstitialUnit(interstitialUnitIndex));
                             Log.i(TAG, "gecis reklami hazir");
                         }
 
                         @Override public void onAdFailedToLoad(LoadAdError error) {
                             loadingInterstitial = false;
                             lastInterstitialError = reason(error);
+                            event("geçiş dolmadı · "
+                                    + Ads.interstitialUnit(interstitialUnitIndex) + " · "
+                                    + lastInterstitialError);
+                            if (Ads.INTERSTITIAL_UNITS.length > 1) {
+                                int next = (interstitialUnitIndex + 1) % Ads.INTERSTITIAL_UNITS.length;
+                                if (next != 0) {
+                                    interstitialUnitIndex = next;
+                                    nextInterstitialTry = 0L;   // beklemeden siradaki birim
+                                    retryLater(activity, false, 1200L);
+                                } else {
+                                    interstitialUnitIndex = 0;
+                                }
+                            }
                             // Doluluk yoksa sık sık denemek boşa istek; geri çekilerek bekle.
                             interstitialBackoff = Math.min(interstitialBackoff * 2, 300000L);
-                            nextInterstitialTry = System.currentTimeMillis() + interstitialBackoff;
+                            nextInterstitialTry = Math.max(nextInterstitialTry,
+                                    System.currentTimeMillis() + interstitialBackoff);
                             CrashLog.eventThrottled(activity, "ad", "gecis",
                                     "geçiş reklamı yüklenemedi: " + lastInterstitialError,
                                     30L * 60L * 1000L);
@@ -1017,7 +1121,8 @@ public final class AdManager {
         nextRewardedTry = now + rewardedBackoff;
         loadingRewarded = true;
         try {
-            RewardedAd.load(activity, Ads.REWARDED, new AdRequest.Builder().build(),
+            RewardedAd.load(activity, Ads.rewardedUnit(rewardedUnitIndex),
+                    new AdRequest.Builder().build(),
                     new RewardedAdLoadCallback() {
                         @Override public void onAdLoaded(RewardedAd ad) {
                             loadingRewarded = false;
@@ -1033,14 +1138,28 @@ public final class AdManager {
                             rewarded = ad;
                             rewardedBackoff = 30000L;
                             lastRewardedError = "";
+                            event("ödüllü hazır · " + Ads.rewardedUnit(rewardedUnitIndex));
                             Log.i(TAG, "odullu reklam hazir");
                         }
 
                         @Override public void onAdFailedToLoad(LoadAdError error) {
                             loadingRewarded = false;
                             lastRewardedError = reason(error);
+                            event("ödüllü dolmadı · " + Ads.rewardedUnit(rewardedUnitIndex)
+                                    + " · " + lastRewardedError);
+                            if (Ads.REWARDED_UNITS.length > 1) {
+                                int next = (rewardedUnitIndex + 1) % Ads.REWARDED_UNITS.length;
+                                if (next != 0) {
+                                    rewardedUnitIndex = next;
+                                    nextRewardedTry = 0L;
+                                    retryLater(activity, true, 1200L);
+                                } else {
+                                    rewardedUnitIndex = 0;
+                                }
+                            }
                             rewardedBackoff = Math.min(rewardedBackoff * 2, 300000L);
-                            nextRewardedTry = System.currentTimeMillis() + rewardedBackoff;
+                            nextRewardedTry = Math.max(nextRewardedTry,
+                                    System.currentTimeMillis() + rewardedBackoff);
                             CrashLog.eventThrottled(activity, "ad", "odullu",
                                     "ödüllü reklam yüklenemedi: " + lastRewardedError,
                                     30L * 60L * 1000L);
@@ -1103,7 +1222,15 @@ public final class AdManager {
         b.append("· banner: ").append(lastBannerError.length() == 0 ? "—" : lastBannerError).append("\n");
         b.append("· geçiş: ").append(lastInterstitialError.length() == 0 ? "—" : lastInterstitialError).append("\n");
         b.append("· ödüllü: ").append(lastRewardedError.length() == 0 ? "—" : lastRewardedError).append("\n\n");
-        b.append("Bu cihazda sayılan gösterim: ").append(AdStats.total(a)).append("\n");
+        b.append("Bu cihazda sayılan gösterim: ").append(AdStats.total(a)).append("\n\n");
+        b.append("Birim listeleri (sırayla denenir):\n");
+        b.append("· banner: ").append(Ads.BANNER_UNITS.length)
+                .append(" · radyo: ").append(Ads.RADIO_BANNER_UNITS.length)
+                .append(" · geçiş: ").append(Ads.INTERSTITIAL_UNITS.length)
+                .append(" · ödüllü: ").append(Ads.REWARDED_UNITS.length)
+                .append(" · native: ").append(Ads.NATIVE_UNITS.length).append("\n\n");
+        b.append("Son " + EVENT_MAX + " olay (en yenisi altta):\n");
+        b.append(recentEvents()).append("\n\n");
         b.append("Gelir AdMob konsolunda (hesap geneli) 1-2 gün gecikmeyle kesinleşir;\n");
         b.append("uygulama Google'a ayrıca bir şey bildirmez — gösterimi SDK kendisi raporlar.\n");
         b.append("NO_FILL, o an reklamveren talebi olmadığı anlamına gelir; uygulama hatası değildir.");

@@ -500,7 +500,22 @@ public class Prefs {
     // --- ulke ve arayuz dili ---
     /** Aktif ulkenin kanal listesi gosterilir (varsayilan tr). */
     public static String country(Context c) {
-        return sp(c).getString("country", "tr");
+        String v = sp(c).getString("country", "tr");
+        // v10.21: ülke listesinde İsrail kaldırıldı; orada kalan kullanıcı Filistin'e geçer.
+        if ("il".equals(v)) {
+            v = "ps";
+            sp(c).edit().putString("country", v).apply();
+        }
+        return v;
+    }
+
+    /** Liste otomatik yenileme damgası (ülke başına, ms). 0 = hiç yenilenmedi. */
+    public static long listRefreshAt(Context c, String cc) {
+        return sp(c).getLong("listRefreshAt:" + cc, 0L);
+    }
+
+    public static void setListRefreshAt(Context c, String cc, long ms) {
+        sp(c).edit().putLong("listRefreshAt:" + cc, ms).apply();
     }
 
     public static void setCountry(Context c, String code) {

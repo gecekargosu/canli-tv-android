@@ -1,4 +1,14 @@
-# Play mağaza kaydı — kopyala/yapıştır metinler (9.90 / kod 99)
+# Play mağaza kaydı — kopyala/yapıştır metinler (10.21 / kod 130)
+
+> v10.21 notu: ülke listesinde **İsrail kaldırıldı, yerine Filistin** geldi (13 kanal,
+> gömülü liste → internet olmadan da görünür). Çoklu ekranda görüntü artık **16:9 ve
+> ortalı** (önceden geriliyordu). Tam açıklamaya **"NEDEN UMAY MULTI TV?"** fark bölümü
+> eklendi. Play'e yükleme kullanıcı kararıyla **ertelendi**; metinler hazır.
+>
+> v10.20 notu: reklamsız abonelik **kaldırıldı** (tek gelir reklam); ödüllü reklamla
+> 15 dk reklamsız süre korunuyor. Ekran görüntüleri 10.20 cihazından yenilendi, öne
+> çıkan görsel güncel sayılarla yeniden üretildi.
+> Tanıtım videosu: https://youtu.be/EMBpWqNEArM
 
 Play Console'da **Uygulama oluştur** ekranı açıldığında bu dosyadaki metinleri aynen kullan.
 Karakter sınırları: ad 30, kısa açıklama 80, tam açıklama 4000.
@@ -22,7 +32,7 @@ Karakter sınırları: ad 30, kısa açıklama 80, tam açıklama 4000.
 ## 2. Kısa açıklama (80 karakter)
 
 ```
-120 TV kanalı + radyo: numaralı kanal, favoriler, 3'lü izleme, uyku modu.
+Canlı TV ve radyo: 120 kanal, 31 radyo, çoklu ekran, favoriler, uyku modu.
 ```
 
 ## 3. Tam açıklama (kopyala)
@@ -63,17 +73,31 @@ Kamu yayınlarını sesiyle birlikte telefona kaydet
 15/30/45/60/90/120 dakika veya saat gir; süre dolunca yayın kapanır.
 
 🌐 DİLLER
-Arayüz Türkçe; İngilizce, Rusça ve Arapça kısmen çevrildi (tamamlanıyor).
+Arayüz 8 dilde: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Portekizce, Rusça, Arapça.
+Kanal ve radyo adları kendi dilinde kalır.
 
 👤 HESAP GEREKMEZ
 Ne e-posta ne Google hesabı istenir; bütün özellikler açıktır.
 İstersen hata günlüğünü (varsayılan kapalı) açıp bize gönderebilirsin.
 
+NEDEN UMAY MULTI TV? (FARKIMIZ)
+• Abonelik yok, hesap yok: ne e-posta ne kredi kartı istenir.
+• Aynı anda 1–4 kanal; her pencerenin sesi ayrı, setler kaydedilir.
+• Küçük pencere (PiP) ve ekran kapalıyken radyo/TV sesi.
+• Kumanda gibi numaralı kanal, kalite seçimi ve günlük internet limiti.
+• Açılmayan kanalı tek dokunuşla onarma ve yedek yayın adresleri.
+• Arayüz 8 dilde; 55 ülkenin kanal listesi tek uygulamada.
+
 NEDEN ÜCRETSİZ?
 Uygulama reklamla ayakta kalır: liste altında küçük bir banner ve seyrek geçiş
 reklamı. İzlerken tam ekran reklam çıkmaz, oynatma reklamla kesilmez. İstersen ödüllü
-reklam izleyip 15 dakika geçiş reklamlarını kapatabilirsin. Reklamları tamamen
-kapatmak istersen aylık reklamsız abonelik var (Google Play üzerinden).
+reklam izleyip 15 dakika geçiş reklamlarını kapatabilirsin. Abonelik yoktur:
+tüm özellikler herkese açıktır, uygulama reklamla ayakta kalır.
+
+KAPSAM
+Türkiye: TRT 1, TRT Haber, TRT Spor, ATV, TV8, Show TV, Kanal D, NTV, Haber Global.
+Dünyadan: Almanya, Azerbaycan, Filistin, Irak, Suriye, Suudi Arabistan, Katar,
+Birleşik Krallık, ABD, Fransa, Hollanda… toplam 55 ülke listesi.
 
 İÇERİK VE TELİF
 Kanallar yayıncıların halka açık akışlarıdır; uygulamada kanal barındırılmaz.
@@ -84,23 +108,80 @@ umay-multi-tv-gq3zer.freebuff.site/telif-bildirimi
 Geri bildirim: cengizkilic1980@gmail.com
 ```
 
+## 3b. ASO — aramada bulunmak (30 Kasım 2026)
+
+**Önemli:** Play Console'da Instagram hashtag'i gibi **serbest anahtar kelime alanı YOK**.
+Aramada indekslenen alanlar: **başlık (30)**, **kısa açıklama (80)**, **uzun açıklama (4.000)**,
+**5 etiket** (sabit listeden seçilir, kendi kelimeni yazamazsın) ve **yerelleştirilmiş kayıtlar**.
+
+### Etiketler (Console → Mağaza varlığı → Mağaza ayarları → Kategori ve etiketler)
+En fazla 5 etiket; Console'un kendi listesinden seçilir. Uygun olanları işaretle:
+`Live TV` · `Television` · `Radio` · `Streaming` · `News` (listede yoksa en yakın karşılığı).
+Alakasız popüler etiket seçmek ceza/az görünme riskidir.
+
+### 8 dilde başlık + kısa açıklama (kopyala)
+
+| Dil | Başlık (≤30) | Kısa açıklama (≤80) |
+|---|---|---|
+| tr-TR | `UMAY Multi TV: Canlı TV Radyo` | `Canlı TV ve radyo: 120 kanal, 31 radyo, çoklu ekran, favoriler, uyku modu.` |
+| en-US | `UMAY Multi TV: Live TV & Radio` | `Live TV and radio: 120 channels, 31 stations, multi-screen, favorites, sleep timer.` |
+| de-DE | `UMAY Multi TV: Live-TV & Radio` | `Live-TV und Radio: 120 Sender, 31 Radios, Multi-Screen, Favoriten, Sleep-Timer.` |
+| fr-FR | `UMAY Multi TV : TV et radio` | `TV et radio en direct : 120 chaînes, 31 radios, multi-écran, favoris, minuteur.` |
+| es-ES | `UMAY Multi TV: TV y radio` | `TV y radio en vivo: 120 canales, 31 radios, multipantalla, favoritos, temporizador.` |
+| pt-BR | `UMAY Multi TV: TV e rádio` | `TV e rádio ao vivo: 120 canais, 31 rádios, multitelas, favoritos, timer.` |
+| ru-RU | `UMAY Multi TV: ТВ и радио` | `ТВ и радио онлайн: 120 каналов, 31 радио, мультиэкран, избранное, таймер.` |
+| ar | `UMAY Multi TV: تلفزيون وراديو` | `بث تلفزيوني وراديو مباشر: 120 قناة، 31 محطة، شاشات متعددة، مفضلة، مؤقت نوم.` |
+
+> Not: başlık/kısa açıklama karakter sayıları Console'da girilirken doğrulanmalı; sınırı
+> aşan metin kaydedilmez. Uzun açıklamayı her dilde ayrı yazmak (çeviri) arama kapsamını
+> o dilde artırır; İngilizce metni olduğu gibi bırakmak işe yaramaz.
+
+### Yapılmaması gerekenler (ceza riski)
+- 50 ülkenin ve yüzlerce kanalın adını arka arkaya yazmak (keyword stuffing).
+- Alakasız popüler kelimeler ("film izle", "dizi", "maç" gibi listede olmayan şeyler).
+- Aynı kelimeyi başlık + kısa + uzun açıklamada tekrarlamak.
+
+### Sıralamayı ne belirliyor (Google'ın kendi açıklaması)
+Play **kullanıcı alaka düzeyi + uygulama kalitesi**ne göre sıralar: puanlar/yorumlar,
+indirmeler, kullanım (elde tutma), teknik performans (çökme/ANR), düzenli güncelleme ve
+kaydın eksiksiz/yerelleştirilmiş olması. "Yeni uygulamaya torpil" diye belgelenmiş bir
+mekanizma yok; yeni uygulama geçmişi olmadığı için "canlı tv" gibi yüksek rekabetli
+kısa sorgularda ilk günlerde üst sıralarda çıkmaz. Gerçekçi hedef: **uzun kuyruk**
+("almanya türk kanalları", "filistin tv canlı", "arapça kanal izle") + ülke/dil bazlı
+kayıtlar. Kaynak: Google Play "Get discovered on Google Play search",
+"App Discovery and Ranking".
+
+Ölçülebilir ek veriler (30 Kasım 2026):
+- **Android vitals eşiği:** kullanıcı algılı çökme oranı **%1,09**, ANR oranı **%0,47**
+  üstüne çıkarsa Google görünürlüğü azaltıyor (Google Play yardım).
+- **İlk 10'un altı hareketli:** Ekim 2026'da 50 ABD aramasının 8 günlük takibinde
+  ilk-10 sıralarının **%45'i değişti**, #1 ise 50 aramada 48'inde sabit kaldı.
+  Yani ilk 3'ü zorlamak yerine **4–10 bandı** hedeflenmeli; orada uygulama girişi var.
+- **Yeni uygulama indeks gecikmesi:** üretim onayından sonra ilk günlerde uygulama
+  çoğu sorguda görünmez; Google önce güvenlik/trafik sinyallerini ve dönüşümü ölçer
+  (sektör gözlemi; Google ağırlıkları açıklamıyor).
+- **Mağaza kaydı deneyleri:** Console → Mağaza varlığı → Mağaza kaydı deneyleri ile
+  başlık/kısa açıklama A/B test edilir; en az 7 gün çalıştırılmalı.
+
 ## 4. Görseller
 
 | Play alanı | Ölçü | Dosya | Durum |
 |---|---|---|---|
 | Uygulama ikonu | 512×512 | `docs/play/ikon-512.png` | ✅ |
-| Öne çıkan görsel | 1024×500 | `docs/play/one-cikan-1024x500.png` | ✅ 9.74'te yenilendi |
-| Telefon ekran görüntüsü 1 | 1280×2300 | `docs/play/ekran-9.77-1-ana.png` | ✅ 9.76 (kompakt üst bar) |
-| Telefon ekran görüntüsü 2 | 1280×2632 | `docs/play/ekran-9.77-2-oynatici.png` | ✅ |
-| Telefon ekran görüntüsü 3 | 1280×2342 | `docs/play/ekran-9.74-3-radyo.png` | ✅ |
+| Öne çıkan görsel | 1024×500 | `docs/play/one-cikan-1024x500.png` | ✅ 30.11 · 120 kanal / 31 radyo / 55 ülke / 8 dil |
+| Telefon ekran görüntüsü 1 | 1280×2372 | `docs/play/play-ekran-1-liste.png` | ✅ 10.20 cihaz |
+| Telefon ekran görüntüsü 2 | 1280×2372 | `docs/play/play-ekran-2-oynatici.png` | ✅ 10.20 cihaz |
+| Telefon ekran görüntüsü 3 | 1280×2372 | `docs/play/play-ekran-3-radyo.png` | ✅ 10.20 cihaz |
+| Tanıtım videosu (YouTube) | — | https://youtu.be/EMBpWqNEArM | ⚠️ Console'a eklenmeli |
 
-Not: ekran görüntülerinde reklam şeridi kırpıldı; uygulama arayüzü ve gerçek
-kanal/istasyon listesi görünüyor. Play en az 2, en çok 8 telefon görüntüsü kabul eder.
+Not: görüntüler 1280×2772 ekrandan alt/üst şerit kırpılarak 1280×2372 üretildi
+(Play oranı ≤ 2:1). Reklam şeridi ve durum çubuğu kırpıldı; gerçek arayüz görünüyor.
+Eski 9.74–9.77 görüntüleri artık kullanılmıyor.
 
 ## 5. Mağaza formu cevapları
 
 - **Reklam içeriyor mu?** Evet (banner + geçiş + ödüllü).
-- **Uygulama içi satın alma?** Evet — aylık reklamsız abonelik (20 ₺/ay, Google Play).
+- **Uygulama içi satın alma?** Hayır (v10.20: abonelik kaldırıldı; tek gelir reklam).
 - **Hedef kitle:** 13+ (çocuklara yönelik değil; listede çocuk kanalı yok).
 - **Haber uygulaması mı?** Hayır (canlı TV/radyo oynatıcı).
 - **Hükümet / finans / sağlık:** Hayır.

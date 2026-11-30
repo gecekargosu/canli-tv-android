@@ -106,8 +106,8 @@ public class MainActivity extends android.app.Activity
         setupFirstRun();              // v10.04: ilk açılışta cihaz dili + cihaz ülkesi
         Good.refreshIfNeeded(this);   // #101: doğrulanmış kanal listesi günde 1 kez tazelenir
         all = ChannelRepo.all(this);
-        subState = Prefs.subActive(this);
-        Billing.refresh(this);   // abonelik durumu Play'den tazelenir
+        // v10.20: abonelik kaldırıldı — Play faturalandırma hiç çağrılmıyor.
+        subState = false;
         shownCountry = Prefs.country(this);
         shownLang = Prefs.uiLang(this);
 
@@ -945,15 +945,7 @@ public class MainActivity extends android.app.Activity
     @Override
     protected void onResume() {
         super.onResume();
-        // Abonelik Play'de değiştiyse (satın alma/iptal) reklam alanı yeniden kurulsun.
-        Billing.refresh(this, new Runnable() {
-            @Override public void run() {
-                if (Prefs.subActive(MainActivity.this) != subState) {
-                    subState = Prefs.subActive(MainActivity.this);
-                    recreate();
-                }
-            }
-        });
+        // v10.20: abonelik kaldırıldı → burada Play kontrolü yok.
         // ulke veya arayuz dili degistiyse ekrani bastan kur
         if (!shownCountry.equals(Prefs.country(this)) || !shownLang.equals(Prefs.uiLang(this))) {
             recreate();
@@ -961,6 +953,18 @@ public class MainActivity extends android.app.Activity
         }
         ChannelRepo.applyNumbers(this);
         refresh();
+        // v10.21: ülke listesini 15 dakikada bir sessizce tazele (internet varsa).
+        ListRefresh.maybe(this, new Runnable() {
+            @Override public void run() {
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (isFinishing()) return;
+                        all = ChannelRepo.all(MainActivity.this);
+                        refresh();
+                    }
+                });
+            }
+        });
     }
 
     @Override
@@ -990,7 +994,26 @@ public class MainActivity extends android.app.Activity
     }
 
     private class ChannelAdapter extends RecyclerView.Adapter<RowVH> {
-        @Override public int getItemCount() { return shown.size(); }
+        /** Native kartlarin girecegi kanal indeksleri (8. ve 20. kanaldan SONRA) — v10.15. */
+        private final int[] NATIVE_AT = {8, 20};
+
+        /** Bu listede hangi adapter konumlari karttir? (native kimligi + riza + abonelik) */
+        private java.util.ArrayList<Integer> cardSlots() {
+            java.util.ArrayList<Integer> out = new java.util.ArrayList<Integer>();
+            if (!NativeCard.enabled(MainActivity.this)) return out;
+            int cards = 0;
+            for (int at : NATIVE_AT) {
+                if (shown.size() > at) {
+                    out.add(at + cards);
+                    cards++;
+                }
+            }
+            return out;
+        }
+
+        @Override public int getItemCount() {
+            return shown.size() + cardSlots().size();
+        }
 
         @Override public RowVH onCreateViewHolder(ViewGroup parent, int viewType) {
             FrameLayout box = new FrameLayout(MainActivity.this);
@@ -1002,9 +1025,26 @@ public class MainActivity extends android.app.Activity
         @Override public void onBindViewHolder(final RowVH holder, int position) {
             final FrameLayout box = (FrameLayout) holder.itemView;
             box.removeAllViews();
-            final LinearLayout row = buildRow(position);
+            // v10.15: iki kart yuvasi (8. ve 20. kanal). Her yuva kendi reklamini yukler.
+            final java.util.ArrayList<Integer> slots = cardSlots();
+            final int slotIdx = slots.indexOf(position);
+            if (slotIdx >= 0) {
+                View ad = NativeCard.render(MainActivity.this, slotIdx);
+                if (ad != null) {
+                    box.addView(ad);
+                } else {
+                    box.removeAllViews();
+                }
+                return;
+            }
+            // Kart varsa ondan sonraki satirlar bir kaymis olur.
+            int before = 0;
+            for (int s : slots) if (s < position) before++;
+            final int listPos = position - before;
+            if (listPos < 0 || listPos >= shown.size()) { box.removeAllViews(); return; }
+            final LinearLayout row = buildRow(listPos);
             box.addView(row);
-            final int pos = position;
+            final int pos = listPos;
             row.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     if (pos < 0 || pos >= shown.size()) return;

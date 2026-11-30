@@ -103,6 +103,8 @@ public class CountryRepo {
     public static int count(Context ctx, String cc) {
         try {
             if ("tr".equals(cc)) return load(ctx, cc).size();
+            // v10.21: ps listesi gömülü olduğu için önbellek olmasa da "hazır" sayılır.
+            if ("ps".equals(cc)) return load(ctx, cc).size();
             if (cacheFile(ctx, cc).length() < 20) return 0;
             return load(ctx, cc).size();
         } catch (Throwable t) {
@@ -118,8 +120,14 @@ public class CountryRepo {
                 in = ctx.getAssets().open("channels.m3u");
             } else {
                 File f = cacheFile(ctx, cc);
-                if (!f.exists()) return out;
-                in = new FileInputStream(f);
+                if (!f.exists() || f.length() < 20) {
+                    // v10.21: Filistin listesi gömülü gelir; ilk açılışta internet olmasa da
+                    // kanallar görünür. Sunucudan liste inince bu dosya kullanılır.
+                    if ("ps".equals(cc)) in = ctx.getAssets().open("ps.m3u");
+                    else return out;
+                } else {
+                    in = new FileInputStream(f);
+                }
             }
             out = parse(new BufferedReader(new InputStreamReader(in, "UTF-8")));
             in.close();

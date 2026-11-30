@@ -587,6 +587,13 @@ public class MultiActivity extends android.app.Activity {
     private class Slot extends FrameLayout implements SurfaceHolder.Callback {
 
         final SurfaceView surface;
+        /**
+         * v10.21: Çoklu ekranda görüntü SurfaceView'a gerdirilerek çiziliyordu;
+         * 1 pencereye düşünce ATV gibi 16:9 yayınlar tüm ekranı kaplayıp
+         * ölçeği bozuluyordu. Görüntü artık 16:9 çerçeve içinde ortalanır
+         * (PlayerActivity'deki PlayerView ile aynı davranış).
+         */
+        final androidx.media3.ui.AspectRatioFrameLayout frame;
         final TextView label, speaker;
         // 9.77: MediaPlayer yerine ExoPlayer — pencere başına bayt sayacı
         // (CountingDataSource) böylece çalışıyor. Eski UID/TrafficStats sayacı
@@ -611,8 +618,18 @@ public class MultiActivity extends android.app.Activity {
             super(MultiActivity.this);
             this.slotIndex = slotIndex;
 
+            frame = new androidx.media3.ui.AspectRatioFrameLayout(MultiActivity.this);
+            frame.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+            frame.setAspectRatio(16f / 9f);   // ilk kare gelene kadar varsayılan
+            // AspectRatioFrameLayout kendini 16:9'a küçültür; pencerede ORTALANMASI için
+            // gravity=CENTER şart (yoksa görüntü üstte kalıyordu).
+            FrameLayout.LayoutParams frameLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            frameLp.gravity = Gravity.CENTER;
+            addView(frame, frameLp);
+
             surface = new SurfaceView(MultiActivity.this);
-            addView(surface, new FrameLayout.LayoutParams(
+            frame.addView(surface, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             surface.getHolder().addCallback(this);
 
@@ -799,6 +816,11 @@ public class MultiActivity extends android.app.Activity {
                             AudioService.stop(MultiActivity.this);
                             screenOffAudio = false;
                         }
+                    }
+                    // v10.21: pencere boyutu ne olursa olsun yayının kendi en-boy oranı.
+                    @Override public void onVideoSizeChanged(androidx.media3.common.VideoSize size) {
+                        if (player != ex || size.height <= 0) return;
+                        frame.setAspectRatio((float) size.width * size.pixelWidthHeightRatio / size.height);
                     }
                     // "Hazır" görünüp görüntü vermeyen yayınları yakalamak için ilk kare bilgisi.
                     @Override public void onRenderedFirstFrame() {

@@ -231,15 +231,9 @@ public class SettingsActivity extends Activity {
     private void render() {
         body.removeAllViews();
 
-        // --- reklamsız abonelik: en başta (9.83) ---
-        subUiActive = Prefs.subActive(this);
-        section("Reklamsız izleme");
-        row("🚫", "Reklamsız abonelik",
-                "Aylık 20 ₺ · reklam videosu ve banner gösterilmez",
-                subUiActive ? "Etkin ✓" : "20 ₺ / ay",
-                new View.OnClickListener() {
-                    @Override public void onClick(View v) { subscriptionDialog(); }
-                });
+        // v10.20: reklamsız abonelik KALDIRILDI (karar: tek gelir kanalı reklam).
+        // Satın alma girişi yok, abonelik Play'den de okunmuyor; reklamsız süre
+        // yalnız ödüllü reklamla (🎁 15 dk) kazanılıyor.
 
         long used = Prefs.todayBytes(this);
         int lim = Prefs.limitMb(this);
@@ -292,6 +286,22 @@ public class SettingsActivity extends Activity {
         row("🗣", Lang.t(this, "language"), Lang.t(this, "app_language"),
                 Lang.name(Prefs.uiLang(this)), new View.OnClickListener() {
                     @Override public void onClick(View v) { langDialog(); }
+                });
+        // v10.17: AdMob "iptal bağlantısı" uyarısı — AB/AEA kullanıcısı reklam iznini
+        // buradan geri alabilir (UMP gizlilik seçenekleri formu).
+        row("🔒", "Reklam gizlilik tercihleri",
+                "Reklam kişiselleştirme iznini değiştir · AB/AEA kullanıcıları",
+                AdManager.hasPrivacyOptions(this) ? "Açık" : "Bu bölgede gerekli değil",
+                new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (AdManager.hasPrivacyOptions(SettingsActivity.this)) {
+                            AdManager.showPrivacyOptions(SettingsActivity.this);
+                        } else {
+                            Toast.makeText(SettingsActivity.this,
+                                    "Bu bölgede rıza formu gerekli değil",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }
                 });
 
         // --- yayin ve internet ---
@@ -515,6 +525,12 @@ public class SettingsActivity extends Activity {
                 freeLeft > 0 ? (freeLeft + " dk") : "Reklamsız ›",
                 new View.OnClickListener() {
                     @Override public void onClick(View v) { adDialog(); }
+                });
+        // v10.18: reklam tanılama — birim listeleri, rıza, hazır reklamlar ve son 50 olay.
+        row("🔧", de("Reklam tanılama"),
+                de("Hangi birim doldu/boş döndü · son 50 reklam olayı"),
+                "Aç ›", new View.OnClickListener() {
+                    @Override public void onClick(View v) { adDiagnosticsDialog(); }
                 });
         row("🐞", "Hata günlüğü",
                 "Ne zaman ne oldu: bağlantı kopması, açılmayan kanal, çökme",
@@ -980,27 +996,8 @@ public class SettingsActivity extends Activity {
                 }).show();
     }
 
-    /** Reklamsız abonelik: durum + satın alma / yönetme. */
-    private void subscriptionDialog() {
-        final boolean active = Prefs.subActive(this);
-        String msg = de(active
-                ? "Reklamsız aboneliğin etkin görünüyor. Bu cihazda reklam gösterilmiyor.\n\nİptal etmek için: Play Store → Profil → Ödemeler ve abonelikler."
-                : "Reklamları kaldır, aylık 20 ₺ öde.\n\n• Video (geçiş/ödüllü) reklam yok\n• Banner yok\n• İstediğin zaman iptal edebilirsin\n\nÖdeme Google Play üzerinden yapılır; kart bilgisi uygulamaya girilmez.");
-        new AlertDialog.Builder(this)
-                .setTitle(de(active ? "Reklamsız abonelik" : "Reklamsız abonelik · 20 ₺/ay"))
-                .setMessage(msg)
-                .setPositiveButton(de(active ? "Aboneliği yönet" : "Abone ol"),
-                        new DialogInterface.OnClickListener() {
-                            @Override public void onClick(DialogInterface d, int w) {
-                                if (Prefs.subActive(SettingsActivity.this))
-                                    Billing.manage(SettingsActivity.this);
-                                else
-                                    Billing.purchase(SettingsActivity.this);
-                            }
-                        })
-                .setNegativeButton("Kapat", null)
-                .show();
-    }
+    // v10.20: subscriptionDialog() kaldırıldı — abonelik satışı yok, Play Billing
+    // kütüphanesi de bağımlılıklardan çıkarıldı (mağazada "uygulama içi satın alma" görünmesin).
 
     /**
      * AdMob test cihazı: reklam kimliğini gösterir, tek dokunuşla test modunu açar.
@@ -1190,12 +1187,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        // Abonelik durumu Play'den tazelenir (satın alma sonrası ekran güncellensin).
-        Billing.refresh(this, new Runnable() {
-            @Override public void run() {
-                if (Prefs.subActive(SettingsActivity.this) != subUiActive) render();
-            }
-        });
+        // v10.20: abonelik kaldırıldı → Play'den durum okuma da yok.
         // HATA: ülke ekranından dönünce satır hâlâ eski ülkeyi gösteriyordu
         // (değer yalnız onCreate'de yazılıyordu).
         if (countryValue != null) {
@@ -1274,16 +1266,36 @@ public class SettingsActivity extends Activity {
         return out.toString();
     }
 
-    /** Sahip modu: reklam teşhisi penceresi. */
+    /**
+     * v10.18: reklam tanılama penceresi (AdManager.diagnostics + son 50 olay).
+     * Kaydırılabilir + kopyalanabilir: uzun günlük kırpılmadan görünsün.
+     */
     private void adDiagnosticsDialog() {
+        final String text = AdManager.diagnostics(this);
+        android.widget.TextView tv = new android.widget.TextView(this);
+        tv.setText(text);
+        tv.setTextSize(10);
+        tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+        tv.setTextIsSelectable(true);
+        tv.setPadding(dp(8), dp(6), dp(8), dp(6));
+        final android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(tv);
         new AlertDialog.Builder(this)
-                .setTitle(de("Reklam teşhisi"))
-                .setMessage(AdManager.diagnostics(this))
+                .setTitle(de("Reklam tanılama"))
+                .setView(sv)
                 .setPositiveButton("Kapat", null)
                 .setNeutralButton("Sayacı aç", new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { adStatsDialog(); }
                 })
-                .show();
+                .setNegativeButton("Kopyala", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                                getSystemService(CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(
+                                android.content.ClipData.newPlainText("reklam-tanilama", text));
+                        toast("Kopyalandı");
+                    }
+                }).show();
     }
 
     private String autoLogLabel() {

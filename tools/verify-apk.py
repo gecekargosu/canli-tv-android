@@ -142,13 +142,22 @@ def main():
         d_byt = rec["apkBytes"] - os.path.getsize(prev)
         print("fark       : sınıf %+d | dosya %+d | boyut %+d bayt" %
               (d_cls, d_ent, d_byt))
+        # --allow-shrink=NEDEN : bilinçli küçülme (ör. kullanılmayan kütüphane kaldırıldı).
+        # Neden yazılmadan geçilmez; sessizce gizlenemez.
+        shrink_ok = "--allow-shrink" in sys.argv
         if d_cls < 0:
-            print("HATA: sınıf sayısı düştü — güncellemede kod kaybı var")
-            ok = False
+            if shrink_ok:
+                print("BİLİNÇLİ KÜÇÜLME: sınıf %d azaldı (kütüphane kaldırıldı)" % d_cls)
+            else:
+                print("HATA: sınıf sayısı düştü — güncellemede kod kaybı var")
+                ok = False
         if d_ent < -3:
-            print("HATA: dosya sayısı belirgin düştü (", d_ent,
-                  ") — kaynak/varlık kaybı olabilir")
-            ok = False
+            if shrink_ok:
+                print("BİLİNÇLİ KÜÇÜLME: dosya %d azaldı (kütüphane kaldırıldı)" % d_ent)
+            else:
+                print("HATA: dosya sayısı belirgin düştü (", d_ent,
+                      ") — kaynak/varlık kaybı olabilir")
+                ok = False
 
     hist = os.path.join(ROOT, "releases", "apk-kapasite.json")
     data = []

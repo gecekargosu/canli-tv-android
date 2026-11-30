@@ -115,6 +115,36 @@ public class RadioActivity extends Activity {
         titles.addView(subView);
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        // v10.15: odullu reklam kisayolu — kullanici isterse 15 dk reklamsiz dinler.
+        // Zorlama yok, reklama tiklamaya tesyik yok: yalnizca "reklamsiz dinle" secenegi.
+        try {
+            if (Ads.SDK_READY && !Prefs.adsOff(this) && !Prefs.subActive(this)
+                    && !AdManager.isAdFree(this)) {
+                TextView gift = pill("🎁 15 dk");
+                gift.setContentDescription(I18n.t(this, "Ödüllü reklam: 15 dakika reklamsız"));
+                gift.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        AdManager.showRewarded(RadioActivity.this, new Runnable() {
+                            @Override public void run() {
+                                recreate();
+                            }
+                        }, new Runnable() {
+                            @Override public void run() {
+                                android.widget.Toast.makeText(RadioActivity.this,
+                                        I18n.t(RadioActivity.this, "Reklam şu an hazır değil"),
+                                        android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    }
+                });
+                LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                glp.setMargins(0, 0, dp(6), 0);
+                gift.setLayoutParams(glp);
+                head.addView(gift);
+            }
+        } catch (Throwable ignored) { }
+
         // Kapat: calan radyoyu durdurur ve ana sayfaya doner
         TextView close = pill(I18n.t(this, "Kapat"));
         close.setOnClickListener(new View.OnClickListener() {
@@ -217,8 +247,9 @@ public class RadioActivity extends Activity {
         foot.setPadding(0, dp(4), 0, 0);
         root.addView(foot);
 
-        // reklam: AdManager.wrap ekliyor (burada ikinci kez eklenirse ust uste iki bar olur)
-        AdManager.wrap(this, root);
+        // reklam: AdManager.wrapRadio ekliyor (burada ikinci kez eklenirse ust uste iki bar olur).
+        // v10.18: radyonun KENDI banner birimi (Ads.RADIO_BANNER_UNITS) — ayrı talep havuzu.
+        AdManager.wrapRadio(this, root);
         AdManager.init(this);
         refresh();
 

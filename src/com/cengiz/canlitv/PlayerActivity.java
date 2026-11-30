@@ -80,6 +80,8 @@ public class PlayerActivity extends android.app.Activity {
     private TextView lockHint;
     private TextView muteBtn;
     private TextView qualityBtn;
+    /** Üst bar gizlense de ekranda kalan kapatma düğmesi (v10.11). */
+    private TextView closeFloat;
     /** Yayın duraklama / reklam kuşağı bilgi şeridi. */
     private TextView noticeView;
     private int stallCount = 0;
@@ -225,8 +227,11 @@ public class PlayerActivity extends android.app.Activity {
         titleRow.addView(nameView);
 
         TextView close = barButton("✕", "Kapat");
+        close.setContentDescription(I18n.t(this, "Kapat"));
         close.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finish(); }
+            // v10.11: kapat = ana sayfaya dön. Önceden yalnız finish() vardı;
+            // arka plan sesi açıksa liste ekranında ses çalmaya devam ediyordu.
+            @Override public void onClick(View v) { goHome(); }
         });
         titleRow.addView(close);
         top.addView(titleRow);
@@ -403,6 +408,29 @@ public class PlayerActivity extends android.app.Activity {
         rlp.setMargins(dp(16), 0, dp(16), dp(120));
         root.addView(reportBtn, rlp);
 
+        // v10.11: ✕ yalnız üst barda duruyordu. Yatayda 4 sn sonra (veya ekrana
+        // dokununca) üst bar gizlenince kapatma düğmesi de kayboluyor, kullanıcı
+        // önce ekrana dokunmak zorunda kalıyordu. Artık sağ üstte ayrı, hep görünen
+        // küçük bir ✕ var; üst bar açıkken bu düğme gizlenir (çift ✕ olmasın).
+        closeFloat = new TextView(this);
+        closeFloat.setText("✕");
+        closeFloat.setTextSize(18);
+        closeFloat.setTextColor(TEXT);
+        closeFloat.setGravity(Gravity.CENTER);
+        closeFloat.setContentDescription(I18n.t(this, "Kapat"));
+        GradientDrawable cbg = new GradientDrawable();
+        cbg.setColor(Color.parseColor("#99000000"));
+        cbg.setCornerRadius(dp(22));
+        closeFloat.setBackground(cbg);
+        closeFloat.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { goHome(); }
+        });
+        closeFloat.setVisibility(View.GONE);
+        FrameLayout.LayoutParams cfp = new FrameLayout.LayoutParams(dp(44), dp(44));
+        cfp.gravity = Gravity.TOP | Gravity.END;
+        cfp.setMargins(0, dp(8), dp(10), 0);
+        root.addView(closeFloat, cfp);
+
         video.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (locked) {
@@ -446,7 +474,17 @@ public class PlayerActivity extends android.app.Activity {
         // v10.00: turuncu "reklamsız" şeridi banner'ın ÜSTÜNDE ayrı durur; böylece şerit
         // reklam yerine geçmez ve izlerken alttaki banner hep görünür kalır.
         android.view.View adBar = AdManager.bannerWithStrip(this);
-        if (adBar != null) outer.addView(adBar);
+        if (adBar != null) {
+            outer.addView(adBar);
+            startPlayerAdCycle(adBar);   // v10.16: 5 dk gorunur / 5 dk gizli
+        }
+        // v10.11: hata ekranı (errorView) tam ekranı kapladığı için üst/alt barın
+        // üzerinde kalıyor ve ✕ / 🏠 düğmelerinin dokunuşunu yutuyordu (düğmeler
+        // görünüyor ama basınca kanal yeniden deneniyordu). Barları öne al.
+        top.bringToFront();
+        bottom.bringToFront();
+        muteBtn.bringToFront();
+        closeFloat.bringToFront();
         outer.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public android.view.WindowInsets onApplyWindowInsets(View v,
                                                                               android.view.WindowInsets insets) {
@@ -1524,9 +1562,24 @@ public class PlayerActivity extends android.app.Activity {
         if (barsVisible) hideBars(); else { showBars(); scheduleHide(); }
     }
 
-    private void showBars() { barsVisible = true; top.setVisibility(View.VISIBLE); bottom.setVisibility(View.VISIBLE); }
+    private void showBars() {
+        barsVisible = true;
+        top.setVisibility(View.VISIBLE);
+        bottom.setVisibility(View.VISIBLE);
+        if (closeFloat != null) closeFloat.setVisibility(View.GONE);
+    }
 
-    private void hideBars() { barsVisible = false; top.setVisibility(View.INVISIBLE); bottom.setVisibility(View.INVISIBLE); }
+    private void hideBars() {
+        barsVisible = false;
+        top.setVisibility(View.INVISIBLE);
+        bottom.setVisibility(View.INVISIBLE);
+        // Kapatma düğmesi bar gizlenince kaybolmasın; kilitliyken ve PiP'de gizli.
+        if (closeFloat != null) {
+            boolean pip = Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode();
+            closeFloat.setVisibility(!locked && !pip ? View.VISIBLE : View.GONE);
+            if (!locked && !pip) closeFloat.bringToFront();
+        }
+    }
 
     private void scheduleHide() {
         ui.removeCallbacks(hideRunnable);
@@ -1554,6 +1607,7 @@ public class PlayerActivity extends android.app.Activity {
             errorView.setVisibility(View.GONE);
             progress.setVisibility(View.GONE);
             clockBar.setVisibility(View.GONE);
+            if (closeFloat != null) closeFloat.setVisibility(View.GONE);
         } else {
             showBars();
             clockBar.setVisibility(View.VISIBLE);
@@ -1561,6 +1615,14 @@ public class PlayerActivity extends android.app.Activity {
     }
 
     // ---------- ana sayfa / buyuk dugmeler ----------
+    /**
+     * v10.11: geri tuşu da ana sayfa düğmesi gibi davranır. Varsayılan finish()
+     * arka plandaki ses servisini durdurmuyordu; ayrıca oynatıcı PiP/başka bir
+     * ekrandan açıldıysa geri tuşu listeye değil, rastgele bir ekrana dönüyordu.
+     */
+    @Override
+    public void onBackPressed() { goHome(); }
+
     private void goHome() {
         AudioService.stop(this);
         Intent i = new Intent(this, MainActivity.class);
@@ -1650,7 +1712,10 @@ public class PlayerActivity extends android.app.Activity {
         if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) return;
         // ekran kapaninca / uygulamadan cikinca ses devam etsin (kilit ekrani dinleme)
         try {
-            if (player.isPlaying() && index >= 0 && index < list.size()) {
+            // v10.11: tam ekran reklam da onPause üretiyor. Eskiden reklam açılırken
+            // eski kanalın sesi arka planda başlıyor, reklamın altından duyuluyordu.
+            if (!AdManager.isShowingFullScreen()
+                    && player.isPlaying() && index >= 0 && index < list.size()) {
                 Channel c = list.get(index);
                 String q = Prefs.quality(this, c.url);
                 AudioService.start(this, q != null ? q : c.url, c.name);
@@ -1683,8 +1748,37 @@ public class PlayerActivity extends android.app.Activity {
                 : I18n.t(this, "Kilit açıldı"), Toast.LENGTH_SHORT).show();
     }
 
+    // --- v10.16: oynatici banner dongusu (5 dk gorunur / 5 dk gizli) ------------
+    private final android.os.Handler adCycle =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /**
+     * Izlerken ekranin altinda surekli reklam durmasin: 5 dakika gorunur, 5 dakika gizli.
+     * Gizli dilimde AdManager'a bayrak gonderilir ve YENI banner istegi gitmez; boylece
+     * gosterilmeyecek reklam icin istek atilmaz (politika/veri acisindan temiz).
+     * Serit ("Reklam izle / Reklamsiz N dk") her zaman yerinde kalir.
+     */
+    private void startPlayerAdCycle(final android.view.View bar) {
+        final android.view.View adBox = bar.findViewWithTag("adbanner");
+        if (adBox == null) return;
+        adCycle.postDelayed(new Runnable() {
+            boolean visible = true;
+            @Override public void run() {
+                visible = !visible;
+                adBox.setVisibility(visible ? android.view.View.VISIBLE : android.view.View.GONE);
+                AdManager.setPlayerBannerHidden(!visible);
+                adCycle.postDelayed(this,
+                        visible ? AdManager.PLAYER_AD_ON_MS : AdManager.PLAYER_AD_OFF_MS);
+            }
+        }, AdManager.PLAYER_AD_ON_MS);
+    }
+
     @Override
     protected void onDestroy() {
+        try {
+            adCycle.removeCallbacksAndMessages(null);
+            AdManager.setPlayerBannerHidden(false);
+        } catch (Throwable ignored) { }
         finishUsage();
         try {
             android.net.ConnectivityManager cm =
