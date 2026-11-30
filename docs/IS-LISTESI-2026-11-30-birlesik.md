@@ -2,8 +2,8 @@
 
 Bu dosya, `DENETIM-2026-11-30-telefon.md` içindeki P-01…P-22 listesi ile
 kullanıcının bu turda verdiği maddeleri **tek listede** birleştirir.
-Sürüm: 10.28 → **10.29 (versionCode 138)**. Cihazlar: telefon `Z5R87DU8V4LBSOVG`,
-tablet `can7irbyrcztp7pb`.
+Sürüm: 10.28 → 10.29 (138) → **10.30 (versionCode 139)**. Cihazlar: telefon
+`Z5R87DU8V4LBSOVG`, tablet `can7irbyrcztp7pb`.
 
 ## A) Kullanıcı maddeleri — bu turda yapılanlar
 
@@ -21,7 +21,7 @@ tablet `can7irbyrcztp7pb`.
 | A-10 | ABD / Almanya kontrolü | **Almanya ✓, ABD ✗** | Almanya listesi 113 kanal (3sat, arte, Augsburg TV…), 3sat 720p oynadı. ABD listesi önceki turda "263 kanal · hazır" görünüyor, kanal açılışı denenmedi |
 | A-11 | Yedek kaynak / fallback | **Kod ✓, saha testi ✗** | `ChannelRepo.fallbacks()` + oynatıcıda 12 sn eşiği; gerçek "ölü kanal → yedek" senaryosu bu tur denenmedi |
 | A-12 | İnternet kopma / zayıf bağlantı | **Kod ✓** | Soket 12/25 sn, 6 tekrar, canlı pencere yeniden hizalama, `Guard`, radyo `AudioService` 12 sn watchdog. Uçak modu testi MIUI'de elle yapılmalı |
-| A-13 | PiP iç görüntü küçülüyor mu | **AÇIK SORUN** | `p01-pip.png`: yüzen pencere var ama **içi siyah**, sadece kendi reklamsız şeridimiz görünüyor. `PlayerView` SurfaceView tabanlı; PiP'te Surface katmanı çizilmiyor. Çözüm: TextureView'a geçmek (aşağıda B-1) |
+| A-13 | PiP iç görüntü küçülüyor mu | **Düzeltildi (10.30)** | Sebep SurfaceView değil, PiP penceresine uygulanan sistem çubuğu boşluklarıydı (üst 152 + alt 153 px; 419 px'lik pencerede videoya 114 px kalıyordu). Artık PiP'te inset yok + reklam bandı gizli. Kanıt: `_tmp/p32-pip.jpg` (TRT 1 tam görüntü), dönüş: `_tmp/p32-donus.jpg` |
 | A-14 | ATV / TV8 geç açılış | **Kısmen** | Yedek kaynağa geçiş eşiği 18 → 12 sn'ye indirildi; ATV/TV8 için bu tur ölçüm yapılmadı |
 | A-15 | Farklı dilde TV + radyo + çoklu ekran | **✓ (küçük eksik kapandı)** | EN arayüzde DE listesi, 3sat 720p, radyo 1LIVE, çoklu ekran açıldı. Radyo üst çubuğu Türkçe kalmıştı ("Liste/Ana/Çık/Uyku/Durdur/Kaydet") → `I18n.t` ile sarıldı |
 | A-16 | Hata/log sistemi çalışıyor mu | **✓** | Ayarlar → Hata günlüğü: "UMAY Multi TV 10.29 (138) · Cihaz: Xia…" + Gönder/Temizle (`p02-hata-gunlugu.png`) |
@@ -33,7 +33,7 @@ tablet `can7irbyrcztp7pb`.
 
 | # | Madde | Durum | Kanıt |
 |---|-------|-------|-------|
-| B-1 | PiP iç görüntü | **Kısmen** | `VideoSurfaceView` (TextureView) + FILL/FIT, otomatik PiP girişi kapatıldı. Normal oynatmada görüntü tam (`p10`). PiP yüzen pencerede görüntü bu MIUI'de **hâlâ siyah**: kodek 50 fps kare üretiyor (Render:250/5 sn), pencere katmanı çizmiyor. SurfaceView ve TextureView ikisi de aynı → ROM kaynaklı |
+| B-1 | PiP iç görüntü | **✓ (10.30)** | `VideoSurfaceView` (TextureView) + FILL/FIT kaldı; ek olarak `pipMode` bayrağı inset boşluklarını sıfırlıyor, reklam bandı PiP'te gizleniyor, pencere oranı yayının gerçek oranından alınıyor, `sourceRectHint` kaldırıldı, giriş/çıkışta yüzey yeniden bağlanıyor. Ölçüm: pencere 744×419, video view 744×419 (önceden 744×114) |
 | A-7b | Tablet reklamları | **✓** | Tablette reklamlar zaten açıkmış; oynatıcıda gerçek banner görüldü (IPTV / Vodafone) |
 | A-1b | Tablet 4→2→1 ölçü | **✓** | 4 pencere → 1□: tek pencere tam ekran (`_tmp/u24-s.jpg`), 2□ de doğru (`t08`) |
 | A-10b | ABD kanal açılışı | **✓** | ABD listesi (Outdoor, 30A Golf…) → "30A Darcizzle Offshore" 5,3 sn'de 720p, ilk kare 10 sn |
@@ -45,11 +45,11 @@ tablet `can7irbyrcztp7pb`.
 
 ## B) Açık maddeler (öncelik sırası)
 
-1. **PiP siyah görüntü (P-A13).** `PlayerActivity.video` bir `PlayerView` (SurfaceView).
-   PiP'te Surface katmanı sistem tarafından çizilmiyor. Yapılacak: video yüzeyini
-   `TextureView` ile bağlamak (`player.setVideoTextureView(tv)`) veya PlayerView'ı
-   `surface_type=texture_view` ile kuran bir layout kullanmak. Sonra PiP'te
-   4:3 / 16:9 içerikte kutu içi ölçü ve küçültme tekrar denenmeli.
+1. ~~**PiP siyah görüntü (P-A13).**~~ **KAPANDI (10.30).** Kök sebep SurfaceView değil,
+   oynatıcı ekranının sistem çubuğu boşluklarını PiP penceresinin içinde de
+   uygulamasıydı (744×419 pencerede videoya 744×114 kalıyordu; kalanı siyah +
+   reklam bandı). PiP'te inset sıfırlanıyor, reklam bandı gizleniyor, pencere oranı
+   yayının oranından geliyor. Telefonda doğrulandı; tablette denenmedi.
 2. **"Bize yaz" mail düzeltmesinin doğrulanması** — 10.29 ile bir kez daha yazıp
    gönder; gelen kutuda **konu dolu** olmalı ("UMAY Multi TV · istek / öneri") ve
    gövdede mesaj + `Sürüm: 10.29 · Cihaz … · Ülke listesi: …` satırları olmalı.
@@ -82,4 +82,21 @@ fMP4), P-13 (kayıt süresi), P-18 (radyo i18n). Açık kalanlar: yukarıdaki B 
 - `RecordingsActivity.java` (ölçülen süre, radyo kayıtları)
 - `SettingsActivity.java` (reklam anahtarı yeniden init, mailto konu/gövde)
 - `Prefs.java` (`saveRecordingSeconds` / `recordingSeconds`)
-- `app/build.gradle` (10.29 / 138)
+- `app/build.gradle` (10.30 / 139)
+- `releases/v10.30/` (CanliTV.apk 4.411.134 B, app-release.aab 7.483.181 B, SURUM-NOTLARI.md)
+
+## E) 1 Aralık 2026 — PiP turu (10.30 / 139)
+
+| # | Madde | Durum | Kanıt |
+|---|-------|-------|-------|
+| C-1 | PiP'te yalnız reklam bandı görünüyor, yayın yok | **Düzeltildi** | `pipMode` bayrağı → PiP'te `outer` inset boşlukları 0; reklam bandı `GONE`; `dumpsys` ölçümü: video view 744×114 → **744×419** (pencere 744×419) |
+| C-2 | PiP penceresi oranı | **Düzeltildi** | `setAspectRatio` artık `videoW×videoH` (16:9 zorlanmıyor); `setSourceRectHint` kaldırıldı (MIUI içerik alanı sanıyordu) |
+| C-3 | PiP'ten dönüş | **✓** | Dönüşte inset'ler geri geliyor, tam ekran video 1280×2186, reklam şeridi + banner yerinde (`_tmp/p32-donus.jpg`) |
+| C-4 | Telefon + tablet kurulum | **✓** | 10.30 (139) iki cihaza da kuruldu (`versionName=10.30`) |
+| C-5 | APK denetimi "sınıf sayısı −1" | **Kapandı** | Sebep kullanılmayan `AmpPanel.java`'nın silinmesiydi (ölü sınıf, kod kaybı yok). 10.29 → 10.30 denetimi: `sınıf +0 / dosya +0`, "Kapasite denetimi TEMİZ" |
+
+| C-6 | Play'e yükleme (10.30) | **✓ yapıldı** | Servis hesabı API'siyle kapalı test (alpha) kanalına `app-release.aab` yüklendi: versionCode **139**, sürüm adı "UMAY Multi TV 10.30", durum `completed`, sürüm notu `releases/v10.30/PLAY-NOTU.txt` (464 karakter, tr-TR + en-US). Play hızlı kontrolleri bitince incelemeye otomatik gönderiliyor |
+
+Açık kalan: PiP tablette denenmedi; "Bize yaz" mail düzeltmesinin yeni sürümle
+son testi; TV8'in "Gizli" listesinden geri alınması; üretim (production) kanalı boş —
+kapalı test şartı (12 tester / 14 gün) tamamlanınca üretime çıkış ayrı adım.

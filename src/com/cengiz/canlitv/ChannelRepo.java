@@ -43,6 +43,16 @@ public class ChannelRepo {
                 "https://ackaxsqacw.turknet.ercdn.net/ozfkfbbjba/kanald/kanald_720p.m3u8");
         mirror("https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8",
                 "https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv_720p.m3u8");
+
+        // v10.31: Star TV, Teve2, DMAX, TLC yeniden listede (kullanıcı isteği).
+        // Star/DMAX/TLC yayıncının kendi daioncdn (reklamlı) adresini kullanıyor;
+        // yedek olarak aynı kanalın diğer varyantı denenir.
+        mirror("https://dogus.daioncdn.net/startv/startv_720p.m3u8?ce=3&app=a20ac41e-bdc3-4aa1-934d-26b484480ac9",
+                "https://dogus.daioncdn.net/startv/startv.m3u8?ce=3&app=a20ac41e-bdc3-4aa1-934d-26b484480ac9");
+        mirror("https://dygvideo.dygdigital.com/live/hls/dmaxdai?m3u8",
+                "https://dogus.daioncdn.net/dmax/dmax.m3u8?ce=3&app=5a02c599-d17e-4982-9b04-090934d51af7");
+        mirror("https://dygvideo.dygdigital.com/live/hls/tlctvdai?m3u8",
+                "https://dogus.daioncdn.net/tlc/tlc.m3u8?ce=3&app=1aca0aa1-06e3-41ff-a8e5-38d7df475469");
     }
 
     /** Aynı kanalın başka yansısını yedek olarak ekler. */
@@ -108,10 +118,12 @@ public class ChannelRepo {
      * 9.75: Türkiye'de büyük ulusal kanallar her zaman listenin başında durur.
      * Doğrulanmış liste (Good) sırası değişse de bu kanallar 1-4 numaraya alınır;
      * ayrıca "ölü kanal" sayacı bunları gizleyemez (kullanıcı TV8'i listede bulamıyordu).
-     * 9.88 (K-04): Star TV, parametresiz kaynak bulunamadığı için listeden çıkarıldı.
+     * 9.88 (K-04): Star TV o zaman parametresiz kaynak bulunamadığı için çıkarılmıştı.
+     * v10.31: kullanıcı isteğiyle Star TV ve Teve2 geri eklendi — sabit listede duruyorlar,
+     * böylece doğrulanmış liste taraması onları listenin sonuna düşüremiyor.
      */
     private static final String[] PINNED_TR = {
-            "ATV", "TV8", "SHOW TV", "KANAL D"
+            "ATV", "TV8", "SHOW TV", "STAR TV", "KANAL D", "TEVE2"
     };
 
     /** v10.21: Filistin'de en çok aranan yayınlar listenin başında dursun. */

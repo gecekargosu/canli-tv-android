@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--track", default=None)
     ap.add_argument("--status", default="completed")
     ap.add_argument("--name", default="UMAY Multi TV 10.05")
+    ap.add_argument("--notes", default=None,
+                    help="Sürüm notu dosyası (500 karaktere kırpılır)")
     a = ap.parse_args()
     if not os.path.exists(SA):
         sys.exit("Servis hesabi yok: %s" % SA)
@@ -66,11 +68,15 @@ def main():
         # elemani secildigi icin beta'ya yukleniyordu.
         track = a.track or "alpha"
         print("Kanal:", track)
+        rel = {"versionCodes": [code], "status": a.status, "name": a.name}
+        if a.notes and os.path.exists(a.notes):
+            text = open(a.notes, encoding="utf-8").read().strip()[:500]
+            rel["releaseNotes"] = [{"language": "tr-TR", "text": text},
+                                  {"language": "en-US", "text": text}]
+            print("Sürüm notu:", len(text), "karakter")
         svc.edits().tracks().update(
             packageName=PKG, editId=eid, track=track,
-            body={"track": track,
-                  "releases": [{"versionCodes": [code], "status": a.status,
-                                "name": a.name}]}).execute()
+            body={"track": track, "releases": [rel]}).execute()
         commit = svc.edits().commit(packageName=PKG, editId=eid).execute()
         print("Commit:", commit.get("id"))
         print("Yukleme tamam. Play Console'da 'Incelemeye gonder' adimi gerekir.")

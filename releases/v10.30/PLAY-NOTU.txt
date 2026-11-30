@@ -1,0 +1,6 @@
+• PiP (küçük pencere) düzeltildi: yüzen pencerede artık yalnızca yayının tam görüntüsü var; reklam bandı ve siyah şeritler kalktı.
+• Küçük pencere oranı yayının kendi oranına göre ayarlanıyor.
+• Çoklu ekranda 4'lü/2'li düzenden tek pencereye dönüşte görüntü tam ekran.
+• Her pencerede ✕ kapatma, radyo ve TV kaydı, kayıt süresi düzeltmesi.
+• "Bize yaz" e-postasında konu ve gövde eksiksiz gidiyor.
+• İnternet kopup geri geldiğinde yayın kendiliğinden devam ediyor.

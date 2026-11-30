@@ -512,6 +512,12 @@ public class SettingsActivity extends Activity {
                 "Bildir ›", new View.OnClickListener() {
                     @Override public void onClick(View v) { copyrightDialog(); }
                 });
+        // v10.31: uygulama içi güncelleme — yeni sürüm varsa indirir, kurulum ekranını açar.
+        row("🔄", de("Güncelleme denetle"),
+                de("Yeni sürüm varsa indirir ve kurar"),
+                "Denetle ›", new View.OnClickListener() {
+                    @Override public void onClick(View v) { checkUpdate(); }
+                });
         TextView verRow = row("📱", de("Sürüm ") + version(), "UMAY Multi TV", "Ayrıntı ›",
                 new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -1293,6 +1299,39 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(d));
         return lp;
+    }
+
+    /** v10.31: sürüm denetle → yeni sürüm varsa indir/kur akışı. */
+    private void checkUpdate() {
+        final ProgressDialog pd = ProgressDialog.show(this, "",
+                de("Sürüm denetleniyor…"), true, false);
+        Update.check(this, new Update.Cb() {
+            @Override public void onResult(final org.json.JSONObject info, String error) {
+                if (!isFinishing()) try { pd.dismiss(); } catch (Exception ignored) { }
+                if (info == null) {
+                    toast(de("Güncelleme sunucusuna ulaşılamadı") + (error != null ? " · " + error : ""));
+                    return;
+                }
+                if (!Update.newer(SettingsActivity.this, info)) {
+                    toast(de("En son sürümü kullanıyorsun") + " (" + version() + ")");
+                    return;
+                }
+                final String name = info.optString("versionName", "?");
+                String notes = info.optString("notes", "").trim();
+                new AlertDialog.Builder(SettingsActivity.this)
+                        .setTitle(de("Güncelleme hazır") + " · " + name)
+                        .setMessage(de("Kurulu sürüm") + ": " + version()
+                                + "\n" + de("Yeni sürüm") + ": " + name
+                                + (notes.length() > 0 ? "\n\n" + notes : "")
+                                + "\n\n" + de("İndirilip kurulum ekranı açılacak; kurulumu sen onaylayacaksın."))
+                        .setNegativeButton(de("Vazgeç"), null)
+                        .setPositiveButton(de("İndir ve kur"), new DialogInterface.OnClickListener() {
+                            @Override public void onClick(DialogInterface d, int w) {
+                                Update.downloadAndInstall(SettingsActivity.this, info);
+                            }
+                        }).show();
+            }
+        });
     }
 
     private String version() {

@@ -89,6 +89,12 @@ public class PlayerActivity extends android.app.Activity {
     private TextView closeFloat;
     /** Yayın duraklama / reklam kuşağı bilgi şeridi. */
     private TextView noticeView;
+    /** v10.30: alt reklam bandı — PiP'te gizlenir (yüzen pencerede yalnız video kalsın). */
+    private android.view.View adBarView;
+    /** Video + reklam bandını taşıyan dikey kap (PiP'te inset boşlukları sıfırlanır). */
+    private LinearLayout outer;
+    /** Yüzen pencere (PiP) açık mı — sistem çubuğu boşlukları uygulanmasın. */
+    private boolean pipMode = false;
     private int stallCount = 0;
 
     // ---------- v10.09: teşhis · "çalışmıyor" bildirimi · ilk kare ölçümü ----------
@@ -102,6 +108,8 @@ public class PlayerActivity extends android.app.Activity {
     private String lastErrName = "", lastErrMsg = "";
     /** Gelen görüntünün yüksekliği (0 = video izi hiç gelmedi). */
     private int videoH = 0;
+    /** v10.30: gelen görüntünün genişliği (PiP pencere oranı için). */
+    private int videoW = 0;
     /** İlk karenin doğrulandığı an ve kontrolün kapandığı an. */
     private long frameFirstAt = 0, frameStartAt = 0;
     private boolean framesOk = false, framesChecked = false;
@@ -470,7 +478,7 @@ public class PlayerActivity extends android.app.Activity {
         // --- alt bar: once reklamsiz serit, sonra banner ---
         // ONEMLI: bunlar video katmaninin (FrameLayout root) ICINE eklenmez; ayri bir
         // dikey kapta videonun ALTINDA durur ve sistem gezinme cubugunun ustunde kalir.
-        LinearLayout outer = new LinearLayout(this);
+        outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
         outer.setBackgroundColor(Color.BLACK);
         root.setLayoutParams(new LinearLayout.LayoutParams(
@@ -482,6 +490,7 @@ public class PlayerActivity extends android.app.Activity {
         // reklam yerine geçmez ve izlerken alttaki banner hep görünür kalır.
         android.view.View adBar = AdManager.bannerWithStrip(this);
         if (adBar != null) {
+            adBarView = adBar;
             outer.addView(adBar);
             startPlayerAdCycle(adBar);   // v10.16: 5 dk gorunur / 5 dk gizli
         }
@@ -496,6 +505,12 @@ public class PlayerActivity extends android.app.Activity {
             @Override public android.view.WindowInsets onApplyWindowInsets(View v,
                                                                               android.view.WindowInsets insets) {
                 // P0-6: üst (çentik/status bar) + alt (gezinme çubuğu) inset
+                // v10.30: PiP penceresinde bu boşluklar (ör. 152+153 px) küçük pencereyi
+                // yiyip videoyu ince bir şeride sıkıştırıyordu → PiP'te sıfırlanır.
+                if (pipMode) {
+                    v.setPadding(0, 0, 0, 0);
+                    return insets;
+                }
                 int t = insets.getSystemWindowInsetTop();
                 int b = insets.getSystemWindowInsetBottom();
                 if (t > 0 || b > 0) v.setPadding(0, t, 0, b);
@@ -553,6 +568,7 @@ public class PlayerActivity extends android.app.Activity {
                 // 1080p geliyor ve etiket yalan söylüyordu. Gerçek çözünürlüğü yaz.
                 if (size != null && size.height > 0) {
                     videoH = size.height;          // v10.09: kare ölçümü için gerçek video izi
+                    videoW = size.width;           // v10.30: PiP pencere oranı
                     // v10.29: TextureView'ı gerçek orana göre ölçekle (PiP düzeltmesi).
                     try { video.setVideoSize(size.width, size.height); } catch (Throwable ignored) { }
                     showRealQuality(size.height);
@@ -1521,18 +1537,25 @@ public class PlayerActivity extends android.app.Activity {
         if (Build.VERSION.SDK_INT < 26) return false;
         try {
             if (!player.isPlaying()) return false;
+            // v10.30: pencere oranı gerçek yayın oranından alınır (16:9 zorlanınca
+            // 4:3 / dikey yayınlar yüzen pencerede ince bir şeride sıkışıyordu).
+            Rational ar = new Rational(16, 9);
+            if (videoW > 0 && videoH > 0) {
+                int w = videoW, h = videoH;
+                // Makul sınır: 1:2.39 … 2.39:1
+                while (w > 239 && h > 100 && (double) w / h > 2.39) { w /= 2; h /= 2; }
+                while (h > 239 && w > 100 && (double) h / w > 2.39) { w /= 2; h /= 2; }
+                ar = new Rational(Math.max(1, w), Math.max(1, h));
+            }
             PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
-                    .setAspectRatio(new Rational(16, 9));
+                    .setAspectRatio(ar);
             if (Build.VERSION.SDK_INT >= 31) {
                 // Otomatik giriş KAPALI: MIUI'de elle enterPictureInPictureMode() ile
                 // otomatik giriş birlikte çalışınca yüzen pencerede görüntü siyah
                 // kalıyordu (ses/görüntü akışı devam ettiği halde).
+                // v10.30: sourceRectHint kaldırıldı — MIUI bu dikdörtgeni pencere
+                // içerik alanı sanıp görüntüyü ince bir şeride sıkıştırıyordu.
                 b.setAutoEnterEnabled(false);
-                if (video != null && video.getWidth() > 0) {
-                    android.graphics.Rect src = new android.graphics.Rect();
-                    video.getGlobalVisibleRect(src);
-                    if (!src.isEmpty()) b.setSourceRectHint(src);
-                }
             }
             enterPictureInPictureMode(b.build());
             return true;
@@ -1655,7 +1678,21 @@ public class PlayerActivity extends android.app.Activity {
     @Override
     public void onPictureInPictureModeChanged(boolean inPip, Configuration cfg) {
         super.onPictureInPictureModeChanged(inPip, cfg);
+        pipMode = inPip;
+        // v10.30: pencere boyutu değişti — inset boşlukları yeniden hesaplanır.
+        if (outer != null) {
+            outer.requestApplyInsets();
+            outer.post(new Runnable() {
+                @Override public void run() { if (outer != null) outer.requestApplyInsets(); }
+            });
+        }
         if (inPip) {
+            // Kullanıcı isteği: yüzen pencerede SADECE yayının tam görüntüsü olsun.
+            // v10.30: reklam bandı/şerit PiP'te gizlenir; yoksa pencereye video değil
+            // yalnız reklam bandı sığıyor ve görüntü siyah kalıyordu.
+            try {
+                if (adBarView != null) adBarView.setVisibility(View.GONE);
+            } catch (Throwable ignored) { }
             // Kullanıcı isteği: yüzen pencere küçülürken video da ikinci kez
             // küçülüp kenarda boşluk bırakmasın; pencereyi tam doldursun.
             try {
@@ -1668,8 +1705,23 @@ public class PlayerActivity extends android.app.Activity {
             errorView.setVisibility(View.GONE);
             progress.setVisibility(View.GONE);
             clockBar.setVisibility(View.GONE);
+            muteBtn.setVisibility(View.GONE);
+            lockHint.setVisibility(View.GONE);
             if (closeFloat != null) closeFloat.setVisibility(View.GONE);
+            // v10.30: MIUI yüzen pencereye geçerken çözücü çıktısını koparıyor;
+            // pencere hazır olunca video yüzeyi yeniden bağlanır (siyah kalmasın).
+            if (video != null) {
+                video.post(new Runnable() {
+                    @Override public void run() { rebindVideo(); }
+                });
+                video.postDelayed(new Runnable() {
+                    @Override public void run() { rebindVideo(); }
+                }, 700);
+            }
         } else {
+            try {
+                if (adBarView != null) adBarView.setVisibility(View.VISIBLE);
+            } catch (Throwable ignored) { }
             try {
                 if (video != null) {
                     video.setResizeMode(VideoSurfaceView.MODE_FIT);
@@ -1677,7 +1729,32 @@ public class PlayerActivity extends android.app.Activity {
             } catch (Throwable ignored) { }
             showBars();
             clockBar.setVisibility(View.VISIBLE);
+            muteBtn.setVisibility(View.VISIBLE);
+            rebindVideo();
         }
+    }
+
+    private int rootWidth() {
+        View d = getWindow() == null ? null : getWindow().getDecorView();
+        return d == null ? 0 : d.getWidth();
+    }
+
+    private int rootHeight() {
+        View d = getWindow() == null ? null : getWindow().getDecorView();
+        return d == null ? 0 : d.getHeight();
+    }
+
+    /** v10.30: video yüzeyini oynatıcıya yeniden bağla (PiP'te siyah kare sorunu). */
+    private void rebindVideo() {
+        try {
+            if (player == null || video == null) return;
+            player.setVideoTextureView(null);
+            player.setVideoTextureView(video);
+            video.invalidate();
+            CrashLog.event(this, "tv", "PiP yüzey " + video.getWidth() + "x" + video.getHeight()
+                    + " · video " + videoW + "x" + videoH
+                    + " · pencere " + rootWidth() + "x" + rootHeight());
+        } catch (Throwable ignored) { }
     }
 
     // ---------- ana sayfa / buyuk dugmeler ----------
